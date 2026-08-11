@@ -1,0 +1,193 @@
+'use client';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { useProducts } from '@/features/catalog';
+import { cn } from '@/lib/utils';
+import { useObjectUrl } from '../hooks/useObjectUrl';
+import { usePresetModels } from '../hooks/usePresetModels';
+import { useTryOnJob } from '../hooks/useTryOnJob';
+import type { GarmentCategory } from '../types';
+import { CategorySelect } from './CategorySelect';
+import { MirrorPane } from './MirrorPane';
+import { PresetGallery } from './PresetGallery';
+import { SectionHeading } from './SectionHeading';
+import { SourceTabs } from './SourceTabs';
+import { UploadDropzone } from './UploadDropzone';
+
+const PERSON_OPTIONS = [
+  { value: 'preset' as const, label: 'Preset' },
+  { value: 'upload' as const, label: 'Your photo' },
+];
+
+const GARMENT_OPTIONS = [
+  { value: 'catalog' as const, label: 'Catalog' },
+  { value: 'upload' as const, label: 'Your own' },
+];
+
+export function TryOnPageView() {
+  const [personSource, setPersonSource] = useState<'preset' | 'upload'>('preset');
+  const [presetId, setPresetId] = useState<string | null>(null);
+  const [personFile, setPersonFile] = useState<File | null>(null);
+
+  const [garmentSource, setGarmentSource] = useState<'catalog' | 'upload'>('catalog');
+  const [productId, setProductId] = useState<string | null>(null);
+  const [garmentFile, setGarmentFile] = useState<File | null>(null);
+  const [category, setCategory] = useState<GarmentCategory | null>(null);
+
+  const { data: products } = useProducts();
+  const { data: presets } = usePresetModels();
+  const { start, reset, job, isBusy, error } = useTryOnJob();
+
+  const personFileUrl = useObjectUrl(personFile);
+  const personSrc =
+    personSource === 'preset'
+      ? (presets?.find((p) => p.id === presetId)?.imageUrl ?? null)
+      : personFileUrl;
+
+  const personReady = personSource === 'preset' ? Boolean(presetId) : Boolean(personFile);
+  // An uploaded garment has no product row, so the category must be picked.
+  const garmentReady =
+    garmentSource === 'catalog' ? Boolean(productId) : Boolean(garmentFile) && Boolean(category);
+  const canGenerate = personReady && garmentReady && !isBusy;
+
+  const emptyHint = personReady ? 'Now choose a piece.' : 'Start with a photo of yourself.';
+
+  // On a phone the mirror sits below a long control rail, so a fitting that
+  // starts off-screen would finish off-screen too. Bring it into view.
+  const mirrorRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!isBusy) return;
+    mirrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [isBusy]);
+
+  return (
+    <div className="min-h-screen">
+      <header className="flex items-center justify-between border-b border-border px-6 py-4 md:px-10">
+        <span className="font-mono text-[10px] uppercase tracking-[0.32em] text-brand">
+          Fitting Room
+        </span>
+        <Link
+          href="/"
+          className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-foreground"
+        >
+          Back to shop
+        </Link>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(360px,420px)_1fr]">
+        <aside className="flex flex-col border-border lg:h-[calc(100vh-61px)] lg:border-r">
+          <div className="flex-1 space-y-10 overflow-y-auto px-6 py-8 md:px-8">
+            <section className="space-y-4">
+              <SectionHeading step="01" title="You" done={personReady} />
+              <SourceTabs options={PERSON_OPTIONS} value={personSource} onChange={setPersonSource} />
+              {personSource === 'preset' ? (
+                <PresetGallery selectedId={presetId} onSelect={setPresetId} />
+              ) : (
+                <UploadDropzone
+                  label="Drop a full-body photo"
+                  file={personFile}
+                  onChange={setPersonFile}
+                />
+              )}
+              <p className="text-xs leading-relaxed text-muted">
+                Full body, facing the camera, plain background. A mirror selfie works.
+              </p>
+            </section>
+
+            <section className="space-y-4">
+              <SectionHeading step="02" title="The piece" done={garmentReady} />
+              <SourceTabs
+                options={GARMENT_OPTIONS}
+                value={garmentSource}
+                onChange={setGarmentSource}
+              />
+
+              {garmentSource === 'catalog' ? (
+                <div className="grid grid-cols-4 gap-2">
+                  {(products ?? []).map((product) => {
+                    const selected = productId === product.id;
+                    return (
+                      <button
+                        key={product.id}
+                        type="button"
+                        onClick={() => setProductId(product.id)}
+                        aria-label={product.name}
+                        aria-pressed={selected}
+                        className={cn(
+                          'relative aspect-[3/4] overflow-hidden rounded-lg border bg-surface transition-all',
+                          selected
+                            ? 'border-brand'
+                            : 'border-transparent opacity-70 hover:border-border hover:opacity-100',
+                        )}
+                      >
+                        <Image
+                          src={product.imageUrl}
+                          alt={product.name}
+                          fill
+                          sizes="120px"
+                          className="object-cover"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <UploadDropzone
+                    label="Drop a garment photo"
+                    file={garmentFile}
+                    onChange={setGarmentFile}
+                  />
+                  <CategorySelect value={category} onChange={setCategory} />
+                </div>
+              )}
+            </section>
+          </div>
+
+          <div className="sticky bottom-0 border-t border-border bg-background/95 px-6 py-5 backdrop-blur md:px-8 lg:static lg:bg-background">
+            <button
+              type="button"
+              disabled={!canGenerate}
+              onClick={() =>
+                start({
+                  personSource,
+                  presetModelId: personSource === 'preset' ? (presetId ?? undefined) : undefined,
+                  personImage: personSource === 'upload' ? (personFile ?? undefined) : undefined,
+                  garmentSource,
+                  productId: garmentSource === 'catalog' ? (productId ?? undefined) : undefined,
+                  garmentImage: garmentSource === 'upload' ? (garmentFile ?? undefined) : undefined,
+                  garmentCategory: garmentSource === 'upload' ? (category ?? undefined) : undefined,
+                })
+              }
+              className={cn(
+                'w-full rounded-full py-4 font-mono text-[11px] uppercase tracking-[0.28em] transition-colors',
+                canGenerate
+                  ? 'bg-brand text-brand-foreground hover:opacity-90'
+                  : 'cursor-not-allowed border border-border text-muted',
+              )}
+            >
+              {isBusy ? 'Fitting…' : 'See it on me'}
+            </button>
+          </div>
+        </aside>
+
+        <section
+          ref={mirrorRef}
+          className="flex items-center justify-center px-6 py-12 md:px-12"
+        >
+          <MirrorPane
+            idleSrc={personSrc}
+            personSrc={personSrc}
+            emptyHint={emptyHint}
+            job={job}
+            isBusy={isBusy}
+            error={error}
+            onRetry={reset}
+          />
+        </section>
+      </div>
+    </div>
+  );
+}

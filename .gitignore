@@ -1,0 +1,11 @@
+# OS
+.DS_Store
+
+# tooling scratch
+.superpowers/
+
+# sub-repo git dirs parked during the monorepo merge
+.git.bak/
+
+# nested project ignores (frontend/.gitignore, backend/.gitignore) cover
+# node_modules, .next, dist, .env, src/generated and user uploads

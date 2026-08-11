@@ -1,0 +1,94 @@
+// Architecture scaffold — no domain models yet.
+// Prisma 7: the client is generated into src/generated (gitignored) and imported
+// as `../generated/client`, not from `@prisma/client`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum GarmentCategory {
+  tops
+  bottoms
+  one_pieces
+}
+
+enum GarmentPhotoType {
+  flat_lay
+  model
+}
+
+enum TryOnStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+enum PersonSource {
+  upload
+  preset
+}
+
+enum GarmentSource {
+  upload
+  catalog
+}
+
+model Product {
+  id              String          @id @default(uuid())
+  name            String
+  slug            String          @unique
+  description     String
+  price           Decimal         @db.Decimal(10, 2)
+  category        String
+  imageUrl        String
+  garmentCategory GarmentCategory
+  /// Whether imageUrl is a flat-lay or a shot on a model. The try-on API needs
+  /// this hint, and it is a property of the photo — so it belongs on the
+  /// product, not on the job.
+  garmentPhotoType GarmentPhotoType @default(flat_lay)
+  active          Boolean         @default(true)
+  createdAt       DateTime        @default(now())
+
+  tryOnJobs TryOnJob[]
+}
+
+model PresetModel {
+  id        String   @id @default(uuid())
+  label     String
+  imageUrl  String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  tryOnJobs TryOnJob[]
+}
+
+model TryOnJob {
+  id               String           @id @default(uuid())
+  status           TryOnStatus      @default(pending)
+  personSource     PersonSource
+  personImagePath  String?
+  presetModelId    String?
+  garmentSource    GarmentSource
+  productId        String?
+  garmentImagePath String?
+  garmentCategory  GarmentCategory
+  garmentPhotoType GarmentPhotoType @default(flat_lay)
+  resultPath       String?
+  provider         String
+  errorMessage     String?
+  createdAt        DateTime         @default(now())
+  completedAt      DateTime?
+  expiresAt        DateTime
+
+  presetModel PresetModel? @relation(fields: [presetModelId], references: [id])
+  product     Product?     @relation(fields: [productId], references: [id])
+
+  @@index([expiresAt])
+  @@index([status])
+}

@@ -1,0 +1,219 @@
+import fs from 'fs/promises';
+import path from 'path';
+import sharp from 'sharp';
+import { config } from '../../config';
+import { prisma } from '../../lib/prisma';
+import ApiError from '../../utils/ApiError';
+import logger from '../../utils/logger';
+import { getTryOnProvider } from './providers';
+import type { CreateJobInput, TryOnJobResponse } from './try-on.types';
+
+const MIN_EDGE = 512;
+
+/** '/uploads/products/x.png' -> '<cwd>/uploads/products/x.png' */
+function toAbsolute(publicPath: string): string {
+  const relative = publicPath.replace(/^\/uploads\//, '');
+  return path.join(config.UPLOADS_ROOT, relative);
+}
+
+function toPublic(absolutePath: string): string {
+  return `/uploads/${path.relative(config.UPLOADS_ROOT, absolutePath).split(path.sep).join('/')}`;
+}
+
+async function safeUnlink(absolutePath?: string | null): Promise<void> {
+  if (!absolutePath) return;
+  await fs.unlink(absolutePath).catch(() => undefined);
+}
+
+async function assertLargeEnough(absolutePath: string): Promise<void> {
+  const meta = await sharp(absolutePath).metadata();
+  const shortEdge = Math.min(meta.width ?? 0, meta.height ?? 0);
+  if (shortEdge < MIN_EDGE) {
+    throw new ApiError(422, `Image is too small — needs at least ${MIN_EDGE}px on the short edge`);
+  }
+}
+
+function toResponse(job: {
+  id: string;
+  status: TryOnJobResponse['status'];
+  resultPath: string | null;
+  errorMessage: string | null;
+  createdAt: Date;
+}): TryOnJobResponse {
+  return {
+    id: job.id,
+    status: job.status,
+    resultUrl: job.resultPath ? toPublic(job.resultPath) : null,
+    errorMessage: job.errorMessage,
+    createdAt: job.createdAt.toISOString(),
+  };
+}
+
+const createJob = async (input: CreateJobInput): Promise<TryOnJobResponse> => {
+  const uploaded = [input.personImagePath, input.garmentImagePath].filter(Boolean) as string[];
+
+  try {
+    for (const file of uploaded) await assertLargeEnough(file);
+
+    let garmentCategory = input.garmentCategory;
+    // Uploads keep the schema default (flat_lay) — the UI collects no photo
+    // type for them. Catalog garments carry their own, because half the
+    // catalog is shot on a model and the provider needs that hint.
+    let garmentPhotoType = input.garmentPhotoType;
+
+    if (input.garmentSource === 'catalog') {
+      const product = await prisma.product.findUnique({ where: { id: input.productId } });
+      if (!product) throw new ApiError(404, 'Product not found');
+      garmentCategory = product.garmentCategory;
+      garmentPhotoType = product.garmentPhotoType;
+    }
+
+    if (input.personSource === 'preset') {
+      const preset = await prisma.presetModel.findUnique({ where: { id: input.presetModelId } });
+      if (!preset) throw new ApiError(404, 'Preset model not found');
+    }
+
+    if (!garmentCategory) throw new ApiError(400, 'garmentCategory could not be determined');
+
+    const job = await prisma.tryOnJob.create({
+      data: {
+        personSource: input.personSource,
+        presetModelId: input.presetModelId ?? null,
+        personImagePath: input.personImagePath ?? null,
+        garmentSource: input.garmentSource,
+        productId: input.productId ?? null,
+        garmentImagePath: input.garmentImagePath ?? null,
+        garmentCategory,
+        garmentPhotoType,
+        provider: config.TRYON_PROVIDER,
+        expiresAt: new Date(Date.now() + config.TRYON_JOB_TTL_HOURS * 3600_000),
+      },
+    });
+
+    void processJob(job.id);
+    return toResponse(job);
+  } catch (err) {
+    for (const file of uploaded) await safeUnlink(file);
+    throw err;
+  }
+};
+
+async function resolveInputPaths(jobId: string): Promise<{
+  personPath: string;
+  garmentPath: string;
+}> {
+  const job = await prisma.tryOnJob.findUniqueOrThrow({
+    where: { id: jobId },
+    include: { presetModel: true, product: true },
+  });
+
+  const personPath =
+    job.personSource === 'preset' ? toAbsolute(job.presetModel!.imageUrl) : job.personImagePath!;
+  const garmentPath =
+    job.garmentSource === 'catalog' ? toAbsolute(job.product!.imageUrl) : job.garmentImagePath!;
+
+  return { personPath, garmentPath };
+}
+
+async function processJob(jobId: string): Promise<void> {
+  try {
+    await prisma.tryOnJob.update({ where: { id: jobId }, data: { status: 'processing' } });
+
+    const job = await prisma.tryOnJob.findUniqueOrThrow({ where: { id: jobId } });
+    const { personPath, garmentPath } = await resolveInputPaths(jobId);
+    const provider = getTryOnProvider();
+
+    const buffer = await Promise.race([
+      provider.generate({
+        personPath,
+        garmentPath,
+        category: job.garmentCategory,
+        photoType: job.garmentPhotoType,
+      }),
+      new Promise<never>((_resolve, reject) =>
+        setTimeout(() => reject(new Error('Try-on timed out')), config.TRYON_TIMEOUT_MS),
+      ),
+    ]);
+
+    const resultPath = path.join(config.UPLOADS_ROOT, 'results', `${jobId}.png`);
+    await fs.writeFile(resultPath, buffer);
+
+    await prisma.tryOnJob.update({
+      where: { id: jobId },
+      data: { status: 'completed', resultPath, completedAt: new Date() },
+    });
+
+    // Stricter than the spec's 24h sweep: the source photo has served its
+    // purpose the moment the result exists, so it goes now. The sweeper still
+    // covers the result and any garment upload at expiry.
+    await safeUnlink(job.personImagePath);
+    logger.info(`try-on ${jobId} completed via ${provider.name}`);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Try-on failed';
+    logger.error(`try-on ${jobId} failed: ${message}`);
+
+    const job = await prisma.tryOnJob.findUnique({ where: { id: jobId } });
+    await safeUnlink(job?.personImagePath);
+    await safeUnlink(job?.garmentImagePath);
+
+    await prisma.tryOnJob
+      .update({
+        where: { id: jobId },
+        data: { status: 'failed', errorMessage: message, completedAt: new Date() },
+      })
+      .catch(() => undefined);
+  }
+}
+
+/**
+ * Deviation from the brief: a rejected request (multer's own 413/415, or a
+ * zod validation failure that throws before `createJob` ever runs) must not
+ * leave a file multer already wrote to disk. `createJob`'s own try/catch only
+ * covers failures *inside* itself, so this is invoked from a router-level
+ * error middleware that sees every rejection, upload-stage or validation-stage.
+ */
+const discardUploads = async (paths: string[]): Promise<void> => {
+  for (const p of paths) await safeUnlink(p);
+};
+
+const getJob = async (id: string): Promise<TryOnJobResponse> => {
+  const job = await prisma.tryOnJob.findUnique({ where: { id } });
+  if (!job) throw new ApiError(404, 'Try-on job not found');
+  return toResponse(job);
+};
+
+/** In-process work dies with the process — never leave a job polling forever. */
+const recoverInterruptedJobs = async (): Promise<void> => {
+  const { count } = await prisma.tryOnJob.updateMany({
+    where: { status: { in: ['pending', 'processing'] } },
+    data: { status: 'failed', errorMessage: 'Interrupted by server restart' },
+  });
+  if (count > 0) logger.warn(`marked ${count} interrupted try-on job(s) as failed`);
+};
+
+const sweepExpired = async (): Promise<void> => {
+  const expired = await prisma.tryOnJob.findMany({ where: { expiresAt: { lte: new Date() } } });
+  for (const job of expired) {
+    await safeUnlink(job.personImagePath);
+    await safeUnlink(job.garmentImagePath);
+    await safeUnlink(job.resultPath);
+  }
+  if (expired.length > 0) {
+    await prisma.tryOnJob.deleteMany({ where: { id: { in: expired.map((j) => j.id) } } });
+    logger.info(`swept ${expired.length} expired try-on job(s)`);
+  }
+};
+
+const startSweeper = (): NodeJS.Timeout => {
+  void sweepExpired();
+  return setInterval(() => void sweepExpired(), 3600_000);
+};
+
+export const tryOnService = {
+  createJob,
+  getJob,
+  recoverInterruptedJobs,
+  startSweeper,
+  sweepExpired,
+  discardUploads,
+};

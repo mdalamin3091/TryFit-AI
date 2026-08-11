@@ -1,0 +1,15 @@
+node_modules
+dist
+.env
+*.js.map
+logs
+
+/src/generated
+
+# Uploaded and generated files — never tracked
+uploads/files/*
+uploads/results/*
+!uploads/files/.gitkeep
+!uploads/results/.gitkeep
+
+# Seeded catalog and preset images ARE tracked (uploads/products, uploads/presets)

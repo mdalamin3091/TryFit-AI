@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/*
+ * "Fitting room" — the palette is boutique hardware, not developer tooling:
+ * a violet-leaning ink instead of neutral zinc, warm bone text instead of
+ * grey, and brass as the only accent (mirror trim, garment hardware).
+ *
+ * Two token groups live here:
+ *   1. Product tokens (surface, brand, danger, glow) used by our components.
+ *   2. shadcn/ui tokens required by components/ui/dialog.tsx. `accent` is
+ *      shadcn's subtle-hover colour, NOT our accent — that is `brand`.
+ */
+:root {
+  --background: #0e0d10;
+  --foreground: #ede9e3;
+
+  --surface: #17161b;
+  --surface-hover: #201e26;
+  --border: #2a2831;
+  --muted: #8e8896;
+
+  --brand: #d9be8b;
+  --brand-foreground: #16130e;
+  --danger: #e8735c;
+
+  /* Warm light spilling behind the mirror pane. */
+  --glow: #3a2e22;
+
+  /* shadcn/ui semantics */
+  --ring: #3a3745;
+  --accent: #201e26;
+  --accent-foreground: #ede9e3;
+  --muted-foreground: #8e8896;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-danger: var(--danger);
+  --color-glow: var(--glow);
+
+  --color-ring: var(--ring);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --font-display: var(--font-instrument-serif);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* A light sweeping down the glass while the garment is being fitted. */
+@keyframes mirror-sweep {
+  0% {
+    transform: translateY(-140%);
+  }
+  100% {
+    transform: translateY(340%);
+  }
+}
+
+.animate-mirror-sweep {
+  animation: mirror-sweep 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-mirror-sweep {
+    animation: none;
+  }
+}

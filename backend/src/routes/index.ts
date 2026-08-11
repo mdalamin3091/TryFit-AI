@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import healthRouter from '../modules/health/health.routes';
+import presetModelRouter from '../modules/preset-model/preset-model.routes';
+import productRouter from '../modules/product/product.routes';
+import tryOnRouter from '../modules/try-on/try-on.routes';
+
+const router = Router();
+
+router.use('/health', healthRouter);
+router.use('/products', productRouter);
+router.use('/preset-models', presetModelRouter);
+router.use('/try-on', tryOnRouter);
+
+export default router;

@@ -1,0 +1,2 @@
+# shadcn/ui primitives land here (npx shadcn@latest add <component>).
+# Hand-written cross-feature components go in shared/components/ instead.
