@@ -11,9 +11,28 @@ export interface AppError extends Error {
 
 const isDev = process.env['NODE_ENV'] === 'development';
 
+/**
+ * Prisma 7's driver adapter reports a database it cannot reach as a
+ * KnownRequestError carrying the raw driver code, NOT as a
+ * PrismaClientInitializationError. Without this, a stopped Postgres answers
+ * every request with a misleading 500.
+ */
+const DRIVER_CONNECTION_CODES = new Set([
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'ENOTFOUND',
+  'EHOSTUNREACH',
+  'EPIPE',
+]);
+
 const handlePrismaKnownError = (
   err: Prisma.PrismaClientKnownRequestError,
 ): { status: number; message: string } => {
+  if (DRIVER_CONNECTION_CODES.has(err.code)) {
+    return { status: 503, message: 'Database unavailable. Try again shortly.' };
+  }
+
   switch (err.code) {
     case 'P2002': {
       const fields = (err.meta?.['target'] as string[])?.join(', ') ?? 'field';

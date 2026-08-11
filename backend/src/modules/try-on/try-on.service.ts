@@ -182,25 +182,53 @@ const getJob = async (id: string): Promise<TryOnJobResponse> => {
   return toResponse(job);
 };
 
+/**
+ * Background maintenance runs fire-and-forget at startup and on an interval, so
+ * an unhandled rejection here reaches process.on('unhandledRejection') and
+ * kills the HTTP server. A database that is merely unreachable — Postgres not
+ * started yet, a restart, a network blip — must not take the API down with it.
+ * Both routines swallow their own failures and log; the interval retries.
+ */
+function logMaintenanceFailure(task: string, err: unknown): void {
+  const raw = err instanceof Error ? err.message : String(err);
+  // Prisma messages open with a blank line, so take the first line that has
+  // something in it — a warning that logs nothing is worse than no warning.
+  const summary =
+    raw
+      .split('\n')
+      .map((line) => line.trim())
+      .find(Boolean) ?? 'unknown error';
+  const code = (err as { code?: string })?.code;
+  logger.warn(`${task} skipped${code ? ` (${code})` : ''}: ${summary}`);
+}
+
 /** In-process work dies with the process — never leave a job polling forever. */
 const recoverInterruptedJobs = async (): Promise<void> => {
-  const { count } = await prisma.tryOnJob.updateMany({
-    where: { status: { in: ['pending', 'processing'] } },
-    data: { status: 'failed', errorMessage: 'Interrupted by server restart' },
-  });
-  if (count > 0) logger.warn(`marked ${count} interrupted try-on job(s) as failed`);
+  try {
+    const { count } = await prisma.tryOnJob.updateMany({
+      where: { status: { in: ['pending', 'processing'] } },
+      data: { status: 'failed', errorMessage: 'Interrupted by server restart' },
+    });
+    if (count > 0) logger.warn(`marked ${count} interrupted try-on job(s) as failed`);
+  } catch (err) {
+    logMaintenanceFailure('interrupted-job recovery', err);
+  }
 };
 
 const sweepExpired = async (): Promise<void> => {
-  const expired = await prisma.tryOnJob.findMany({ where: { expiresAt: { lte: new Date() } } });
-  for (const job of expired) {
-    await safeUnlink(job.personImagePath);
-    await safeUnlink(job.garmentImagePath);
-    await safeUnlink(job.resultPath);
-  }
-  if (expired.length > 0) {
-    await prisma.tryOnJob.deleteMany({ where: { id: { in: expired.map((j) => j.id) } } });
-    logger.info(`swept ${expired.length} expired try-on job(s)`);
+  try {
+    const expired = await prisma.tryOnJob.findMany({ where: { expiresAt: { lte: new Date() } } });
+    for (const job of expired) {
+      await safeUnlink(job.personImagePath);
+      await safeUnlink(job.garmentImagePath);
+      await safeUnlink(job.resultPath);
+    }
+    if (expired.length > 0) {
+      await prisma.tryOnJob.deleteMany({ where: { id: { in: expired.map((j) => j.id) } } });
+      logger.info(`swept ${expired.length} expired try-on job(s)`);
+    }
+  } catch (err) {
+    logMaintenanceFailure('expired-job sweep', err);
   }
 };
 
