@@ -1,0 +1,10 @@
+{
+  // Build-only: the emitted dist must contain src and nothing else.
+  // tsconfig.json is the editor/type-check config and also covers tests.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src"
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "tests"]
+}
