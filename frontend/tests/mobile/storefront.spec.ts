@@ -24,9 +24,7 @@ test.describe('storefront on a phone', () => {
   test('product cards stay large enough to tap', async ({ page }) => {
     await page.goto('/');
 
-    // Cards are buttons until Task 7 turns them into links to the PDP; that
-    // task updates this locator alongside the desktop specs.
-    const card = page.getByRole('button').filter({ hasText: '$' }).first();
+    const card = page.getByRole('link').filter({ hasText: '$' }).first();
     await expect(card).toBeVisible();
 
     const box = await card.boundingBox();

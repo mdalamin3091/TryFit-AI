@@ -11,7 +11,7 @@ test.describe('storefront', () => {
   });
 
   test('renders the seeded catalog with a price on every card', async ({ page }) => {
-    const cards = page.getByRole('button').filter({ hasText: '$' });
+    const cards = page.getByRole('link').filter({ hasText: '$' });
     await expect(cards.first()).toBeVisible();
 
     const count = await cards.count();
@@ -40,47 +40,35 @@ test.describe('storefront', () => {
   });
 });
 
-test.describe('product modal', () => {
-  test('opens with the product name, price and description', async ({ page }) => {
+test.describe('grid navigation', () => {
+  test('a card navigates to its product page', async ({ page }) => {
     await page.goto('/');
 
-    const card = page.getByRole('button').filter({ hasText: '$' }).first();
+    const card = page.getByRole('link').filter({ hasText: '$' }).first();
     const name = (await card.locator('p').first().textContent())?.trim() ?? '';
     expect(name).not.toBe('');
 
     await card.click();
+    await page.waitForURL('**/product/**');
 
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    // Two headings carry the product name (one is the screen-reader title), so
-    // match the visible one rather than tripping strict mode.
-    await expect(dialog.getByRole('heading', { name }).last()).toBeVisible();
-    // "You" is both the step heading and the badge on the selected preset —
-    // the heading role is what disambiguates them.
-    await expect(dialog.getByRole('heading', { name: 'You' })).toBeVisible();
+    await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
   });
 
-  test('closes on Escape', async ({ page }) => {
+  test('eyewear cards advertise the instant path', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button').filter({ hasText: '$' }).first().click();
 
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
+    // Eyewear returns immediately, so its card offers the live route rather
+    // than the one that costs a 25s wait.
+    await expect(
+      page.getByRole('link', { name: /Gold-Rim Aviator Sunglasses/ }),
+    ).toContainText('Try it live');
   });
 
-  test('the generate button stays disabled until a person is chosen', async ({ page }) => {
+  test('a garment card offers the diffusion path', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button').filter({ hasText: '$' }).first().click();
 
-    const dialog = page.getByRole('dialog');
-    const generate = dialog.getByRole('button', { name: 'See it on me' });
-
-    await expect(generate).toBeDisabled();
-
-    await dialog.getByRole('button', { name: 'Model 01' }).click();
-    await expect(generate).toBeEnabled();
+    await expect(page.getByRole('link', { name: /Oversized Graphic Tee/ })).toContainText(
+      'See it on me',
+    );
   });
 });
