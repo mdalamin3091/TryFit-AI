@@ -59,7 +59,9 @@ export default defineConfig({
 
   webServer: [
     {
-      command: 'npm run dev',
+      // See backend/playwright.config.ts — `dev` leaves an orphan on the port
+      // that the next run silently reuses, provider and all.
+      command: 'npm run serve:test',
       cwd: '../backend',
       url: `${BACKEND_URL}/api/v1/health`,
       reuseExistingServer: !process.env.CI,

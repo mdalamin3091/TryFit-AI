@@ -64,6 +64,15 @@ const createJob = async (input: CreateJobInput): Promise<TryOnJobResponse> => {
     if (input.garmentSource === 'catalog') {
       const product = await prisma.product.findUnique({ where: { id: input.productId } });
       if (!product) throw new ApiError(404, 'Product not found');
+
+      // Both are nullable now: they are FASHN input parameters, and a product
+      // routed to another engine has no reason to carry them. Reaching here
+      // without them means the caller picked a product this endpoint cannot
+      // render, so say so rather than sending a null to the provider.
+      if (!product.garmentCategory || !product.garmentPhotoType) {
+        throw new ApiError(400, `${product.name} is missing its garment category or photo type`);
+      }
+
       garmentCategory = product.garmentCategory;
       garmentPhotoType = product.garmentPhotoType;
     }

@@ -1,14 +1,35 @@
+import type { Product, TryOnMode } from '../../generated/client';
 import { prisma } from '../../lib/prisma';
+import { engineFor } from '../try-on/try-on.registry';
 import ApiError from '../../utils/ApiError';
-import type { ProductDetail, ProductSummary } from './product.types';
+import type {
+  ModeCapability,
+  ProductCapabilities,
+  ProductDetail,
+  ProductSummary,
+} from './product.types';
 
-const listProducts = async (): Promise<ProductSummary[]> => {
-  const products = await prisma.product.findMany({
-    where: { active: true },
-    orderBy: { createdAt: 'asc' },
-  });
+/**
+ * Capability (what the platform supports) intersected with configuration
+ * (what the merchant switched on). A merchant cannot enable what the registry
+ * has no engine for — which is exactly what the dashboard's disabled toggles
+ * are showing.
+ */
+function capabilitiesFor(p: Product): ProductCapabilities {
+  const build = (mode: TryOnMode, merchantEnabled: boolean): ModeCapability => {
+    const engine = engineFor(mode, p.tryOnCategory);
+    const supported = engine !== null;
+    return { supported, enabled: supported && merchantEnabled, engine };
+  };
 
-  return products.map((p) => ({
+  return {
+    photo: build('photo', p.photoTryOnEnabled),
+    live: build('live', p.liveTryOnEnabled),
+  };
+}
+
+function toSummary(p: Product): ProductSummary {
+  return {
     id: p.id,
     name: p.name,
     slug: p.slug,
@@ -17,23 +38,34 @@ const listProducts = async (): Promise<ProductSummary[]> => {
     category: p.category,
     imageUrl: p.imageUrl,
     garmentCategory: p.garmentCategory,
-  }));
+    tryOnCategory: p.tryOnCategory,
+    capabilities: capabilitiesFor(p),
+  };
+}
+
+function toDetail(p: Product): ProductDetail {
+  return {
+    ...toSummary(p),
+    description: p.description,
+    overlayAssetUrl: p.overlayAssetUrl,
+    overlayAnchor: p.overlayAnchor,
+  };
+}
+
+const listProducts = async (): Promise<ProductSummary[]> => {
+  const products = await prisma.product.findMany({
+    where: { active: true },
+    orderBy: { createdAt: 'asc' },
+  });
+
+  return products.map(toSummary);
 };
 
 const getProductBySlug = async (slug: string): Promise<ProductDetail> => {
   const p = await prisma.product.findUnique({ where: { slug } });
   if (!p || !p.active) throw new ApiError(404, 'Product not found');
 
-  return {
-    id: p.id,
-    name: p.name,
-    slug: p.slug,
-    price: p.price.toString(),
-    category: p.category,
-    imageUrl: p.imageUrl,
-    garmentCategory: p.garmentCategory,
-    description: p.description,
-  };
+  return toDetail(p);
 };
 
 export const productService = { listProducts, getProductBySlug };

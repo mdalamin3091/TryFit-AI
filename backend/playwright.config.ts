@@ -45,7 +45,11 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'npm run dev',
+    // `serve:test`, not `dev`: ts-node-dev --respawn forks a child that
+    // outlives Playwright's shutdown, leaving an orphan on the port. The next
+    // run then reuses that orphan — with whatever provider it was started on —
+    // instead of the mock server configured here.
+    command: 'npm run serve:test',
     url: `${BASE_URL}/api/v1/health`,
     reuseExistingServer: !process.env['CI'],
     timeout: 60_000,
