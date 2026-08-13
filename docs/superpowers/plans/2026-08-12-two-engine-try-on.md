@@ -454,8 +454,8 @@ Then, immediately after the `PRODUCTS` array's closing `];`, add:
 const EYEWEAR = [
   {
     file: 'sunglasses0.png',
-    slug: 'brass-rim-round-sunglasses',
-    name: 'Brass-Rim Round Sunglasses',
+    slug: 'gold-rim-aviator-sunglasses',
+    name: 'Gold-Rim Aviator Sunglasses',
     description: 'Slim round frame with a brass rim and a smoke lens. Unisex.',
     price: 145,
     category: 'Eyewear',
@@ -847,7 +847,7 @@ Expected, within `data`:
 - [ ] **Step 5: Verify eyewear reports both modes supported**
 
 ```bash
-curl -s localhost:5000/api/v1/products/brass-rim-round-sunglasses
+curl -s localhost:5000/api/v1/products/gold-rim-aviator-sunglasses
 ```
 Expected: `photo` and `live` both `"supported": true, "enabled": true, "engine": "face_overlay"`, plus `"overlayAssetUrl": "/uploads/overlays/sunglasses0.png"` and `"overlayAnchor": "eyes"`.
 
@@ -936,7 +936,7 @@ test.describe('product capabilities', () => {
   test('eyewear supports both modes on the overlay engine', async ({ request }) => {
     const product = await productBySlug<ProductWithCapabilities>(
       request,
-      'brass-rim-round-sunglasses',
+      'gold-rim-aviator-sunglasses',
     );
 
     expect(product.capabilities.photo.engine).toBe('face_overlay');
@@ -947,7 +947,7 @@ test.describe('product capabilities', () => {
   test('eyewear exposes an overlay asset that is actually served', async ({ request }) => {
     const product = await productBySlug<ProductWithCapabilities>(
       request,
-      'brass-rim-round-sunglasses',
+      'gold-rim-aviator-sunglasses',
     );
 
     expect(product.overlayAssetUrl).not.toBeNull();
@@ -978,7 +978,7 @@ test.describe('product capabilities', () => {
     const products = await dataOf<ProductWithCapabilities[]>(
       await request.get('/api/v1/products'),
     );
-    const fromList = products.find((p) => p.slug === 'brass-rim-round-sunglasses')!;
+    const fromList = products.find((p) => p.slug === 'gold-rim-aviator-sunglasses')!;
     const fromDetail = await productBySlug<ProductWithCapabilities>(request, fromList.slug);
 
     // The grid and the PDP render from these; a divergence would show as a
@@ -1116,7 +1116,7 @@ With the backend running:
 
 ```bash
 cd backend
-ID=$(curl -s localhost:5000/api/v1/products/brass-rim-round-sunglasses | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).data.id))")
+ID=$(curl -s localhost:5000/api/v1/products/gold-rim-aviator-sunglasses | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).data.id))")
 curl -s -X PATCH localhost:5000/api/v1/products/$ID/capabilities \
   -H 'Content-Type: application/json' -d '{"liveTryOnEnabled":false}'
 ```
@@ -1168,7 +1168,7 @@ test.describe('merchant capability toggles', () => {
   test.beforeAll(async ({ request }) => {
     const product = await productBySlug<ProductWithCapabilities>(
       request,
-      'brass-rim-round-sunglasses',
+      'gold-rim-aviator-sunglasses',
     );
     glassesId = product.id;
   });
@@ -1201,7 +1201,7 @@ test.describe('merchant capability toggles', () => {
 
     const reread = await productBySlug<ProductWithCapabilities>(
       request,
-      'brass-rim-round-sunglasses',
+      'gold-rim-aviator-sunglasses',
     );
     expect(reread.capabilities.live.enabled).toBe(false);
   });
@@ -1712,7 +1712,7 @@ With the backend running:
 
 ```bash
 cd backend
-GLASSES=$(curl -s localhost:5000/api/v1/products/brass-rim-round-sunglasses | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).data.id))")
+GLASSES=$(curl -s localhost:5000/api/v1/products/gold-rim-aviator-sunglasses | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).data.id))")
 PRESET=$(curl -s localhost:5000/api/v1/preset-models | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).data[0].id))")
 curl -s -X POST localhost:5000/api/v1/try-on \
   -F personSource=preset -F presetModelId=$PRESET \
@@ -1761,7 +1761,7 @@ interface AnalyticsSummary {
 
 test.describe('diffusion endpoint engine guard', () => {
   test('rejects a product routed to another engine', async ({ request }) => {
-    const glasses = await productBySlug<{ id: string }>(request, 'brass-rim-round-sunglasses');
+    const glasses = await productBySlug<{ id: string }>(request, 'gold-rim-aviator-sunglasses');
     const presetId = await firstPresetId(request);
 
     const response = await request.post('/api/v1/try-on', {
@@ -2352,7 +2352,7 @@ cd frontend && npm run dev
 
 With the backend running too, open:
 - `http://localhost:3000/product/oversized-graphic-tee` — expect **one** try-on button, `TRY ON WITH A PHOTO`.
-- `http://localhost:3000/product/brass-rim-round-sunglasses` — expect **two** buttons, the second reading `TRY LIVE · CAMERA`. Clicking it does nothing yet; the stage arrives in Task 9.
+- `http://localhost:3000/product/gold-rim-aviator-sunglasses` — expect **two** buttons, the second reading `TRY LIVE · CAMERA`. Clicking it does nothing yet; the stage arrives in Task 9.
 
 - [ ] **Step 9: Verify a full diffusion try-on completes on the PDP**
 
@@ -2390,7 +2390,7 @@ test.describe('grid navigation', () => {
 
     // Eyewear returns immediately, so its card offers the live route rather
     // than the one that costs a 25s wait.
-    await expect(page.getByRole('link', { name: /Brass-Rim Round Sunglasses/ })).toContainText(
+    await expect(page.getByRole('link', { name: /Gold-Rim Aviator Sunglasses/ })).toContainText(
       'Try it live',
     );
   });
@@ -2421,7 +2421,7 @@ test.describe('capability-driven actions', () => {
   });
 
   test('eyewear offers both modes', async ({ page }) => {
-    await page.goto('/product/brass-rim-round-sunglasses');
+    await page.goto('/product/gold-rim-aviator-sunglasses');
 
     await expect(page.getByRole('button', { name: 'Try on with a photo' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Try live/ })).toBeVisible();
@@ -3537,7 +3537,7 @@ Still in `ProductDetailView.tsx`, add this block immediately after `<CapabilityA
 
 - [ ] **Step 5: Verify live tracking**
 
-With both servers running, open `http://localhost:3000/product/brass-rim-round-sunglasses` and click `TRY LIVE · CAMERA`. Grant the permission prompt.
+With both servers running, open `http://localhost:3000/product/gold-rim-aviator-sunglasses` and click `TRY LIVE · CAMERA`. Grant the permission prompt.
 
 Expected:
 - The mirrored webcam view appears within a couple of seconds.
@@ -3571,7 +3571,7 @@ Create `frontend/tests/live-try-on.spec.ts`:
 ```ts
 import { test, expect } from './fixtures/camera';
 
-const GLASSES = '/product/brass-rim-round-sunglasses';
+const GLASSES = '/product/gold-rim-aviator-sunglasses';
 
 test.describe('live try-on', () => {
   test('starts the camera and renders a canvas', async ({ page, fakeCamera }) => {
@@ -3895,7 +3895,7 @@ const MIN_TAP_PX = 44;
 
 test.describe('product page on a phone', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/product/brass-rim-round-sunglasses');
+    await page.goto('/product/gold-rim-aviator-sunglasses');
   });
 
   test('does not scroll sideways', async ({ page }) => {
@@ -3960,7 +3960,7 @@ Create `frontend/tests/mobile/live-try-on.spec.ts`:
 ```ts
 import { test, expect } from '../fixtures/camera';
 
-const GLASSES = '/product/brass-rim-round-sunglasses';
+const GLASSES = '/product/gold-rim-aviator-sunglasses';
 const VIEWPORT_H = 839;
 
 test.describe('the judge-facing journey on a phone', () => {
@@ -3968,7 +3968,7 @@ test.describe('the judge-facing journey on a phone', () => {
     await fakeCamera('blank');
 
     await page.goto('/');
-    await page.getByRole('link', { name: /Brass-Rim Round Sunglasses/ }).tap();
+    await page.getByRole('link', { name: /Gold-Rim Aviator Sunglasses/ }).tap();
     await page.waitForURL('**/product/**');
 
     await page.getByRole('button', { name: /Try live/ }).tap();
@@ -4417,7 +4417,7 @@ test.describe('share card from the diffusion engine', () => {
 test.describe('share card from the overlay engine', () => {
   test('captures a live frame and downloads it', async ({ page, fakeCamera }) => {
     await fakeCamera('blank');
-    await page.goto('/product/brass-rim-round-sunglasses');
+    await page.goto('/product/gold-rim-aviator-sunglasses');
 
     await page.getByRole('button', { name: /Try live/ }).click();
     await expect(page.locator('canvas')).toBeVisible();
@@ -4436,7 +4436,7 @@ test.describe('share card from the overlay engine', () => {
     fakeCamera,
   }) => {
     await fakeCamera('blank');
-    await page.goto('/product/brass-rim-round-sunglasses');
+    await page.goto('/product/gold-rim-aviator-sunglasses');
 
     await expect(page.getByRole('button', { name: 'Download' })).toHaveCount(0);
 
@@ -4852,7 +4852,7 @@ Expected: the tooltip reads `No live engine for clothing — diffusion cannot ru
 
 - [ ] **Step 9: Verify a toggle propagates to the storefront**
 
-On the sunglasses row, click `LIVE` to turn it off. Then open `http://localhost:3000/product/brass-rim-round-sunglasses`.
+On the sunglasses row, click `LIVE` to turn it off. Then open `http://localhost:3000/product/gold-rim-aviator-sunglasses`.
 Expected: only `TRY ON WITH A PHOTO` remains. Turn it back on and reload — both buttons return.
 
 - [ ] **Step 10: Verify the counter moves live**
@@ -4907,7 +4907,7 @@ test.describe('merchant dashboard', () => {
 
     await expect(page.getByRole('heading', { name: 'Products' })).toBeVisible();
     await expect(page.getByText('Oversized Graphic Tee')).toBeVisible();
-    await expect(page.getByText('Brass-Rim Round Sunglasses')).toBeVisible();
+    await expect(page.getByText('Gold-Rim Aviator Sunglasses')).toBeVisible();
   });
 
   test('live is disabled for clothing and explains why', async ({ page }) => {
@@ -4923,17 +4923,17 @@ test.describe('merchant dashboard', () => {
   test('live is enabled for eyewear', async ({ page }) => {
     await page.goto('/merchant');
 
-    const row = page.locator('div').filter({ hasText: 'Brass-Rim Round Sunglasses' }).last();
+    const row = page.locator('div').filter({ hasText: 'Gold-Rim Aviator Sunglasses' }).last();
     await expect(row.getByRole('button', { name: /live/i })).toBeEnabled();
   });
 
   test('turning a mode off removes its button from the product page', async ({ page }) => {
     await page.goto('/merchant');
 
-    const row = page.locator('div').filter({ hasText: 'Brass-Rim Round Sunglasses' }).last();
+    const row = page.locator('div').filter({ hasText: 'Gold-Rim Aviator Sunglasses' }).last();
     await row.getByRole('button', { name: /live/i }).click();
 
-    await page.goto('/product/brass-rim-round-sunglasses');
+    await page.goto('/product/gold-rim-aviator-sunglasses');
 
     // The whole point of the capability contract: the storefront follows the
     // merchant switch with no product-specific code in between.

@@ -39,23 +39,72 @@ enum GarmentSource {
   catalog
 }
 
+/// How the shopper tries something on.
+enum TryOnMode {
+  photo
+  live
+}
+
+/// Which implementation runs. Derived from mode + category at read time via
+/// try-on.registry.ts — never stored on a product, so a product can never
+/// disagree with the platform about what it supports.
+enum TryOnEngine {
+  fashn_vton
+  face_overlay
+}
+
+/// What kind of thing the product is, at the platform level. Distinct from
+/// GarmentCategory, which is FASHN's own input parameter.
+enum TryOnCategory {
+  clothing
+  eyewear
+}
+
+/// Where a face_overlay asset attaches. One member today; adding `head` or
+/// `ears` is a new member plus a landmark index, not a new subsystem.
+enum OverlayAnchor {
+  eyes
+}
+
+enum TryOnEventType {
+  started
+  completed
+  failed
+}
+
 model Product {
-  id              String          @id @default(uuid())
-  name            String
-  slug            String          @unique
-  description     String
-  price           Decimal         @db.Decimal(10, 2)
-  category        String
-  imageUrl        String
-  garmentCategory GarmentCategory
+  id          String  @id @default(uuid())
+  name        String
+  slug        String  @unique
+  description String
+  price       Decimal @db.Decimal(10, 2)
+  category    String
+  imageUrl    String
+
+  /// Platform-level kind. Routes to an engine through ENGINE_REGISTRY.
+  /// Defaulted so the migration backfills the existing 8 garments; the seed
+  /// still sets it explicitly on every row.
+  tryOnCategory     TryOnCategory @default(clothing)
+  photoTryOnEnabled Boolean       @default(true)
+  liveTryOnEnabled  Boolean       @default(true)
+
+  /// FASHN input parameters. Nullable because eyewear has no garment category —
+  /// the diffusion engine never sees it.
+  garmentCategory GarmentCategory?
   /// Whether imageUrl is a flat-lay or a shot on a model. The try-on API needs
   /// this hint, and it is a property of the photo — so it belongs on the
   /// product, not on the job.
-  garmentPhotoType GarmentPhotoType @default(flat_lay)
-  active          Boolean         @default(true)
-  createdAt       DateTime        @default(now())
+  garmentPhotoType GarmentPhotoType?
 
-  tryOnJobs TryOnJob[]
+  /// face_overlay asset. Transparent PNG, cropped tight to the frame.
+  overlayAssetUrl String?
+  overlayAnchor   OverlayAnchor?
+
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  tryOnJobs   TryOnJob[]
+  tryOnEvents TryOnEvent[]
 }
 
 model PresetModel {
@@ -91,4 +140,23 @@ model TryOnJob {
 
   @@index([expiresAt])
   @@index([status])
+}
+
+/// One row per try-on attempt, from either engine. The dashboard reads only
+/// this table. `seeded` separates backdated demo history from events generated
+/// live, so the dashboard can state the split honestly rather than presenting
+/// fixtures as traffic.
+model TryOnEvent {
+  id        String         @id @default(uuid())
+  productId String?
+  mode      TryOnMode
+  engine    TryOnEngine
+  type      TryOnEventType
+  seeded    Boolean        @default(false)
+  createdAt DateTime       @default(now())
+
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([mode])
 }
