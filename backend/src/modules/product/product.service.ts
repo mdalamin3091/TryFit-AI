@@ -68,4 +68,24 @@ const getProductBySlug = async (slug: string): Promise<ProductDetail> => {
   return toDetail(p);
 };
 
-export const productService = { listProducts, getProductBySlug };
+const updateCapabilities = async (
+  id: string,
+  input: { photoTryOnEnabled?: boolean; liveTryOnEnabled?: boolean },
+): Promise<ProductDetail> => {
+  const existing = await prisma.product.findUnique({ where: { id } });
+  if (!existing) throw new ApiError(404, 'Product not found');
+
+  // Only the merchant switches move. Whether a mode is *supported* comes from
+  // the registry and is not writable through this endpoint.
+  const updated = await prisma.product.update({
+    where: { id },
+    data: {
+      ...(input.photoTryOnEnabled !== undefined && { photoTryOnEnabled: input.photoTryOnEnabled }),
+      ...(input.liveTryOnEnabled !== undefined && { liveTryOnEnabled: input.liveTryOnEnabled }),
+    },
+  });
+
+  return toDetail(updated);
+};
+
+export const productService = { listProducts, getProductBySlug, updateCapabilities };
