@@ -2,7 +2,13 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
 import { dataOf, errorOf } from '../helpers/api';
 
 interface AnalyticsSummary {
-  totals: { tryOns: number; completed: number; liveSessions: number; seeded: number };
+  totals: {
+    tryOns: number;
+    completed: number;
+    liveSessions: number;
+    seeded: number;
+    events: number;
+  };
   avgDurationSeconds: number | null;
   daily: Array<{ date: string; count: number }>;
 }
@@ -25,6 +31,18 @@ test.describe('analytics summary', () => {
     expect(summary.totals.tryOns).toBeGreaterThan(0);
     // 4 in 5 seeded attempts complete, so completed must trail started.
     expect(summary.totals.completed).toBeLessThan(summary.totals.tryOns);
+  });
+
+  test('events is a true row count, not a sum of two types', async ({ request }) => {
+    const summary = await summaryOf(request);
+
+    // The dashboard derives "live use" as events - seeded. Deriving the total
+    // from tryOns + completed instead would omit failures and report a
+    // nonsense split — which it did, before this field existed.
+    expect(summary.totals.events).toBeGreaterThanOrEqual(
+      summary.totals.tryOns + summary.totals.completed,
+    );
+    expect(summary.totals.events).toBeGreaterThanOrEqual(summary.totals.seeded);
   });
 
   test('daily always covers exactly seven days, oldest first', async ({ request }) => {

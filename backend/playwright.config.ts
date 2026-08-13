@@ -22,7 +22,11 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env['CI']),
   retries: process.env['CI'] ? 2 : 0,
-  workers: process.env['CI'] ? '50%' : undefined,
+  // One worker: every spec shares one database, and the analytics counters are
+  // global. Running files in parallel let one spec's completed jobs move the
+  // totals another spec was asserting a delta on. The whole suite is ~2s, so
+  // serialising costs nothing and removes the entire class of flake.
+  workers: 1,
   reporter: process.env['CI'] ? [['github'], ['html', { open: 'never' }]] : [['list']],
 
   use: {

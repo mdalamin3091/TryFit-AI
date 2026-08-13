@@ -39,11 +39,12 @@ const getSummary = async (): Promise<AnalyticsSummary> => {
   windowStart.setHours(0, 0, 0, 0);
   windowStart.setDate(windowStart.getDate() - (DAILY_WINDOW_DAYS - 1));
 
-  const [tryOns, completed, liveSessions, seeded, recent, jobs] = await Promise.all([
+  const [tryOns, completed, liveSessions, seeded, events, recent, jobs] = await Promise.all([
     prisma.tryOnEvent.count({ where: { type: 'started' } }),
     prisma.tryOnEvent.count({ where: { type: 'completed' } }),
     prisma.tryOnEvent.count({ where: { type: 'started', mode: 'live' } }),
     prisma.tryOnEvent.count({ where: { seeded: true } }),
+    prisma.tryOnEvent.count(),
     prisma.tryOnEvent.findMany({
       where: { type: 'started', createdAt: { gte: windowStart } },
       select: { createdAt: true },
@@ -74,7 +75,7 @@ const getSummary = async (): Promise<AnalyticsSummary> => {
     durations.length > 0 ? Math.round(durations.reduce((a, b) => a + b, 0) / durations.length) : null;
 
   return {
-    totals: { tryOns, completed, liveSessions, seeded },
+    totals: { tryOns, completed, liveSessions, seeded, events },
     avgDurationSeconds,
     daily,
   };

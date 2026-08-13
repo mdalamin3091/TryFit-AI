@@ -16,6 +16,12 @@ export interface AnalyticsTotals {
   liveSessions: number;
   /** Events with seeded: true, any type. */
   seeded: number;
+  /**
+   * Every event row, any type. The dashboard subtracts `seeded` from this to
+   * state the demo-history/live split — `tryOns + completed` cannot serve as
+   * the total, because it silently omits failures.
+   */
+  events: number;
 }
 
 export interface DailyCount {
