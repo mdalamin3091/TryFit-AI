@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { OVERLAY_WIDTH_RATIO, placeOverlay, type Point } from '@/features/face-overlay';
+import {
+  OVERLAY_BROW_OFFSET_RATIO,
+  OVERLAY_WIDTH_RATIO,
+  placeOverlay,
+  type Point,
+} from '@/features/face-overlay';
 
 const FRAME = { width: 1000, height: 1000 };
 const ASSET = { width: 1000, height: 340 };
@@ -69,5 +74,24 @@ test.describe('overlay placement', () => {
 
     // Canvas y grows downward, so "up" is a smaller y than the eye line's 500.
     expect(placement.y).toBeLessThan(500);
+  });
+
+  test('lifts by the tuned fraction of the overlay width, not more', () => {
+    const placement = placeOverlay(LEVEL_LEFT, LEVEL_RIGHT, FRAME, ASSET);
+
+    // The first tuning pass sat the frames on the brow instead of on the eyes.
+    // Pinning the magnitude — not just the sign — is what catches that, since
+    // "above the eye line" stays true however far above it drifts.
+    expect(500 - placement.y).toBeCloseTo(placement.width * OVERLAY_BROW_OFFSET_RATIO, 5);
+    expect(OVERLAY_BROW_OFFSET_RATIO).toBeLessThan(0.05);
+  });
+
+  test('the lift scales with the face, so it holds at any distance', () => {
+    const near = placeOverlay({ x: 0.35, y: 0.5 }, { x: 0.65, y: 0.5 }, FRAME, ASSET);
+    const far = placeOverlay({ x: 0.45, y: 0.5 }, { x: 0.55, y: 0.5 }, FRAME, ASSET);
+
+    // A pixel constant would read as correct at one distance and wrong at every
+    // other. Three times the eye separation, three times the lift.
+    expect(500 - near.y).toBeCloseTo((500 - far.y) * 3, 5);
   });
 });

@@ -37,8 +37,17 @@ export const RIGHT_EYE_OUTER = 263;
  */
 export const OVERLAY_WIDTH_RATIO = 1.8;
 
-/** How far up the frame sits from the eye line, as a fraction of its width. */
-export const OVERLAY_BROW_OFFSET_RATIO = 0.06;
+/**
+ * How far up the frame sits from the eye line, as a fraction of its width.
+ *
+ * A fraction rather than a pixel count on purpose: the lift has to scale with
+ * the face, or it reads as correct at one distance and wrong at every other.
+ *
+ * Tuned against a real front-on portrait. 0.06 sat the frames on the brow
+ * rather than on the eyes — about 2-3px too high on a 142px-wide overlay,
+ * which is where 0.042 comes from.
+ */
+export const OVERLAY_BROW_OFFSET_RATIO = 0.042;
 
 /**
  * Places an overlay across the eye line.
