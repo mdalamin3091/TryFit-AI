@@ -31,14 +31,17 @@ export function CapabilityActions({ capabilities, activeMode, onSelect }: Capabi
   }
 
   return (
-    <div className="space-y-3">
+    // Side by side on a phone so both modes fit one thumb row; stacked full
+    // width from md up.
+    <div className="flex gap-3 md:block md:space-y-3">
       {modes.map((mode) => (
         <button
           key={mode}
           type="button"
           onClick={() => onSelect(mode)}
           className={cn(
-            'w-full rounded-full py-4 font-mono text-[11px] uppercase tracking-[0.28em] transition-colors',
+            // min-h-[52px] is the floor the mobile tests assert against.
+            'min-h-[52px] flex-1 rounded-full px-4 py-4 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors md:w-full md:text-[11px] md:tracking-[0.28em]',
             activeMode === mode
               ? 'bg-brand text-brand-foreground'
               : 'border border-border text-foreground hover:border-brand hover:text-brand',

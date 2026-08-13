@@ -52,8 +52,17 @@ export function LiveStage({ assetUrl, onCapture }: LiveStageProps) {
       }
 
       try {
+        // Portrait on a phone, landscape on a laptop. Requesting the wrong
+        // orientation returns a letterboxed stream with a small face in the
+        // middle — and a small face is the case the detector handles worst.
+        const portrait = window.matchMedia('(max-width: 767px)').matches;
+
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
+          video: {
+            facingMode: 'user',
+            width: { ideal: portrait ? 720 : 1280 },
+            height: { ideal: portrait ? 1280 : 720 },
+          },
           audio: false,
         });
 
@@ -175,7 +184,7 @@ export function LiveStage({ assetUrl, onCapture }: LiveStageProps) {
       {/* Mirrored as a whole so video and canvas flip together — the landmark
           math keeps working in un-mirrored coordinates. */}
       <div
-        className="relative overflow-hidden rounded-[2rem] border border-border bg-surface"
+        className="relative mx-auto overflow-hidden rounded-2xl border border-border bg-surface md:rounded-[2rem]"
         style={{ transform: 'scaleX(-1)' }}
       >
         <video ref={videoRef} playsInline muted className="invisible absolute h-px w-px" />
@@ -200,7 +209,7 @@ export function LiveStage({ assetUrl, onCapture }: LiveStageProps) {
         <button
           type="button"
           onClick={() => canvasRef.current && onCapture(canvasRef.current)}
-          className="rounded-full bg-brand px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.22em] text-brand-foreground transition-opacity hover:opacity-90"
+          className="min-h-[52px] w-full rounded-full bg-brand px-6 py-3.5 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-foreground transition-opacity hover:opacity-90 md:w-auto"
         >
           Capture
         </button>

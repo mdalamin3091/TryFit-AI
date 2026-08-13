@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -24,6 +24,18 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   title: "Fitting Room",
   description: "See how it looks on you before you buy it.",
+};
+
+// Without this, Android Chrome renders at a 980px virtual width and scales
+// down — every mobile layout would look right in an emulator and wrong on the
+// phone that runs the demo.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // The live stage is a fixed camera view; a double-tap zoom mid-demo is worse
+  // than locking it.
+  maximumScale: 1,
+  themeColor: "#0e0d10",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

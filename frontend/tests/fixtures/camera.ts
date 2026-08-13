@@ -35,14 +35,32 @@ export async function useFakeCamera(page: Page, kind: CameraKind = 'blank'): Pro
 
     if (!devices) return;
 
-    devices.getUserMedia = async (): Promise<MediaStream> => {
+    devices.getUserMedia = async (
+      constraints?: MediaStreamConstraints,
+    ): Promise<MediaStream> => {
       if (mode === 'denied') {
         throw new DOMException('Permission denied', 'NotAllowedError');
       }
 
+      // Honour the requested dimensions. A real camera does, and the stage's
+      // layout depends on the stream's aspect ratio — always returning
+      // landscape here would make a portrait request look broken in a test
+      // while working on the device.
+      const video = constraints?.video;
+      const ideal = (value: unknown): number | undefined =>
+        typeof value === 'object' && value !== null && 'ideal' in value
+          ? (value as { ideal: number }).ideal
+          : typeof value === 'number'
+            ? value
+            : undefined;
+
       const canvas = document.createElement('canvas');
-      canvas.width = 1280;
-      canvas.height = 720;
+      canvas.width =
+        (typeof video === 'object' ? ideal((video as MediaTrackConstraints).width) : undefined) ??
+        1280;
+      canvas.height =
+        (typeof video === 'object' ? ideal((video as MediaTrackConstraints).height) : undefined) ??
+        720;
       const ctx = canvas.getContext('2d');
 
       if (mode === 'blank' && ctx) {

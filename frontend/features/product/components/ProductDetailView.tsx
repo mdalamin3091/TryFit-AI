@@ -17,6 +17,8 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
   const [mode, setMode] = useState<TryOnMode | null>(null);
   const [personSrc, setPersonSrc] = useState<string | null>(null);
   const [overlayPhoto, setOverlayPhoto] = useState<string | null>(null);
+  /** A frame captured from the overlay engine, ready to download or share. */
+  const [capturedSrc, setCapturedSrc] = useState<string | null>(null);
   const [addedToBag, setAddedToBag] = useState(false);
 
   const { start, reset, job, isBusy, error: jobError } = useTryOnJob();
@@ -37,7 +39,9 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-6 py-14 md:px-10">
+    // pb-32 on mobile reserves room for the fixed action bar below; without it
+    // the last control sits underneath the bar and cannot be tapped.
+    <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 md:px-10 md:pb-14 md:pt-14">
       <Link
         href="/"
         className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-brand"
@@ -45,17 +49,24 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
         ← The Collection
       </Link>
 
-      <div className="mt-10 grid grid-cols-1 gap-12 md:grid-cols-[1.05fr_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-8 md:mt-10 md:grid-cols-[1.05fr_1fr] md:gap-12">
         <div className="flex items-start justify-center">
           {mode === 'live' &&
           product.capabilities.live.engine === 'face_overlay' &&
           product.overlayAssetUrl ? (
-            <LiveStage assetUrl={product.overlayAssetUrl} />
+            <LiveStage
+              assetUrl={product.overlayAssetUrl}
+              onCapture={(canvas) => setCapturedSrc(canvas.toDataURL('image/png'))}
+            />
           ) : mode === 'photo' &&
             product.capabilities.photo.engine === 'face_overlay' &&
             product.overlayAssetUrl &&
             overlayPhoto ? (
-            <PhotoStage photoSrc={overlayPhoto} assetUrl={product.overlayAssetUrl} />
+            <PhotoStage
+              photoSrc={overlayPhoto}
+              assetUrl={product.overlayAssetUrl}
+              onRendered={(canvas) => setCapturedSrc(canvas.toDataURL('image/png'))}
+            />
           ) : (
             <MirrorPane
               idleSrc={product.imageUrl}
@@ -79,21 +90,25 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
             <p className="max-w-sm text-sm leading-relaxed text-muted">{product.description}</p>
           </div>
 
-          <CapabilityActions
-            capabilities={product.capabilities}
-            activeMode={mode}
-            onSelect={(next) => {
-              setMode(next);
-              // Only the browser engine reports its own events — diffusion jobs
-              // are logged server-side in try-on.service. Both fire together
-              // because the overlay engine has no asynchronous phase: it is
-              // running the moment the mode opens.
-              if (product.capabilities[next].engine === 'face_overlay') {
-                logOverlayEvent({ productId: product.id, mode: next, type: 'started' });
-                logOverlayEvent({ productId: product.id, mode: next, type: 'completed' });
-              }
-            }}
-          />
+          {/* Pinned to the bottom on a phone: the feature being demoed must
+              not sit below the fold under a tall product image. */}
+          <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-4 backdrop-blur md:static md:border-0 md:bg-transparent md:px-0 md:py-0 md:backdrop-blur-none">
+            <CapabilityActions
+              capabilities={product.capabilities}
+              activeMode={mode}
+              onSelect={(next) => {
+                setMode(next);
+                // Only the browser engine reports its own events — diffusion
+                // jobs are logged server-side in try-on.service. Both fire
+                // together because the overlay engine has no asynchronous
+                // phase: it is running the moment the mode opens.
+                if (product.capabilities[next].engine === 'face_overlay') {
+                  logOverlayEvent({ productId: product.id, mode: next, type: 'started' });
+                  logOverlayEvent({ productId: product.id, mode: next, type: 'completed' });
+                }
+              }}
+            />
+          </div>
 
           {mode === 'photo' && product.capabilities.photo.engine === 'face_overlay' ? (
             <label className="block cursor-pointer rounded-2xl border border-dashed border-border px-5 py-6 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:border-brand hover:text-brand">
@@ -124,6 +139,13 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
                 })
               }
             />
+          ) : null}
+
+          {/* Task 10 replaces this with the composed share card. */}
+          {capturedSrc ? (
+            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-brand">
+              Frame captured
+            </p>
           ) : null}
 
           <button
