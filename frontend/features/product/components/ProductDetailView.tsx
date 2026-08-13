@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useProduct, type TryOnMode } from '@/features/catalog';
 import { LiveStage, PhotoStage, logOverlayEvent } from '@/features/face-overlay';
+import { ShareActions } from '@/features/share';
 import { MirrorPane, useTryOnJob } from '@/features/try-on';
 import { CapabilityActions } from './CapabilityActions';
 import { PhotoTryOnPanel } from './PhotoTryOnPanel';
@@ -141,11 +142,26 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
             />
           ) : null}
 
-          {/* Task 10 replaces this with the composed share card. */}
+          {/* A captured overlay frame has no "before" half — the live stage
+              never had one. A diffusion result does: the shopper's own photo. */}
           {capturedSrc ? (
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-brand">
-              Frame captured
-            </p>
+            <ShareActions
+              input={{
+                beforeSrc: null,
+                afterSrc: capturedSrc,
+                productName: product.name,
+                price: product.price,
+              }}
+            />
+          ) : job?.status === 'completed' && job.resultUrl ? (
+            <ShareActions
+              input={{
+                beforeSrc: personSrc,
+                afterSrc: job.resultUrl,
+                productName: product.name,
+                price: product.price,
+              }}
+            />
           ) : null}
 
           <button
