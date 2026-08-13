@@ -36,6 +36,30 @@ Every task's requirements implicitly include this section.
 
 ---
 
+## Validated by probe before planning was finalised
+
+A throwaway probe ran the real MediaPipe pipeline over all seven preset photographs with the real eyewear asset, using the exact placement maths in Task 8. It has been deleted; these are its results, and they change three things in this plan.
+
+**The core hypothesis holds.** Glasses land on the eyes, scaled to eye distance and rotated to the eye line, on a real photograph. The approach works.
+
+**Face detection fails on full-body photography.** Only 2 of 7 presets detected a face on the first attempt. These presets are curated for garment try-on — the head is a small fraction of a 896×1280 frame, below what the detector's fixed-size input can resolve.
+
+A **detection ladder** — retry on progressively tighter crops of the upper frame — took that from 2/7 to 4/7. It is now part of Task 8.
+
+The remaining 3 are **mirror selfies with a phone held in front of the face**. No amount of cropping finds a face that is occluded. This is not a defect to fix.
+
+Consequences, all folded into the tasks below:
+
+1. **Eyewear photo mode collects an upload, not a preset.** The preset gallery is full-body photography for garments; it is the wrong input for a face-anchored engine, and only 4 of 7 would work anyway. Task 9 already builds an upload control for this — it now has a reason beyond convenience.
+2. **`PhotoStage` implements the detection ladder** and maps landmarks from the crop back to full-frame coordinates. Task 8 Step 8.
+3. **Live mode is unaffected.** A webcam selfie fills the frame with a face, which is the case the detector handles best.
+
+`OVERLAY_WIDTH_RATIO = 1.6` rendered slightly narrow against a real face. Start tuning upward from there, around 1.7–1.9.
+
+MediaPipe is already installed and vendored into `frontend/public/mediapipe/` (`@mediapipe/tasks-vision`, WASM, the 3.6MB model, and `vision_bundle.mjs`), so Task 8 Step 1 is done.
+
+---
+
 ## Test Harness
 
 Already installed, committed, and green — `caa487f`. Do not re-scaffold it; add to it.
@@ -105,6 +129,7 @@ Prerequisites for the `api` project and all frontend E2E: Docker running, `npm r
 | File | Responsibility |
 |---|---|
 | `frontend/features/face-overlay/engine/landmarks.ts` | Pure placement math. No React, no DOM. The only place geometry lives. |
+| `frontend/features/face-overlay/engine/detect.ts` | Crop ladder for small faces + mapping landmarks back to full-frame coordinates. |
 | `frontend/features/face-overlay/engine/draw.ts` | Canvas compositing of a placement. |
 | `frontend/features/face-overlay/engine/useFaceLandmarker.ts` | Loads and caches the WASM landmarker per running mode. |
 | `frontend/features/face-overlay/components/PhotoStage.tsx` | Still-image overlay. |
@@ -139,9 +164,28 @@ Prerequisites for the `api` project and all frontend E2E: Docker running, `npm r
 
 ---
 
-## Task 0: Source the eyewear assets
+## Task 0: Source the eyewear assets — DONE (`a106b88`)
 
-**This is a blocking, non-code dependency on the highest-value feature. It runs before any code.** Timeboxed to 90 minutes; past that, take the fallback.
+No longer blocking. Both paths are built and the assets are on disk:
+
+- `backend/scripts/prepare-overlay.ts` — converts stock eyewear photography (white background, mirrored reflection, wide padding) into a tight transparent overlay. Verified on a real Burberry product shot at `--threshold 225`.
+- `backend/scripts/make-overlay-assets.ts` — draws three frames as vector art. Guaranteed alpha, tight crop, level frame.
+
+Current catalog: `sunglasses0` is the photographic Burberry frame; `sunglasses1` and `sunglasses2` are vector. To add more photographic frames, drop front-on shots into `backend/scripts/raw/` and run:
+
+```bash
+cd backend
+npx tsx scripts/prepare-overlay.ts scripts/raw/<file>.png uploads/overlays/sunglasses1.png --threshold 225
+```
+
+If the background is near-white rather than pure white, lower `--threshold`; the script reports how much it cleared, and under ~40% means the threshold is too high.
+
+The original steps are kept below for reference only — **do not re-run them**, they would overwrite the current assets.
+
+<details>
+<summary>Original Task 0 steps (superseded)</summary>
+
+**This was a blocking, non-code dependency on the highest-value feature.** Timeboxed to 90 minutes; past that, take the fallback.
 
 **Files:**
 - Create: `backend/uploads/products/sunglasses0.png`, `sunglasses1.png`, `sunglasses2.png` (catalog shots)
@@ -250,6 +294,8 @@ git commit -m "feat(assets): add eyewear catalog shots and transparent overlays
 The overlay PNGs are scaled by eye-corner distance at render time, so they
 are cropped tight to the frame — baked-in padding would shift the fit."
 ```
+
+</details>
 
 ---
 
@@ -2483,18 +2529,16 @@ The placement math is built and verified against a still image first — a stati
   - `logOverlayEvent(input: { productId?: string; mode: TryOnMode; type: 'started' | 'completed' | 'failed' }): void`
   - `LEFT_EYE_OUTER = 33`, `RIGHT_EYE_OUTER = 263`
 
-- [ ] **Step 1: Install and vendor MediaPipe**
+- [x] **Step 1: Install and vendor MediaPipe** — DONE during the probe (`a106b88`+)
+
+Already in place; verify rather than repeat:
 
 ```bash
-cd frontend
-npm install @mediapipe/tasks-vision
-mkdir -p public/mediapipe/wasm
-cp node_modules/@mediapipe/tasks-vision/wasm/* public/mediapipe/wasm/
-curl -L -o public/mediapipe/face_landmarker.task \
-  https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
-ls -lh public/mediapipe/face_landmarker.task
+cd frontend && ls -lh public/mediapipe/
 ```
-Expected: the model file exists and is roughly 3.8M. **The vendoring is the point** — the default loader pulls from a Google CDN, and the live feature must survive a dead venue network.
+Expected: `face_landmarker.task` (~3.6M), `vision_bundle.mjs`, and a `wasm/` directory.
+
+**The vendoring is the point** — the default loader pulls from a Google CDN, and the live feature must survive a dead venue network.
 
 - [ ] **Step 2: Make sure the vendored assets are tracked**
 
@@ -2829,8 +2873,7 @@ export function PhotoStage({ photoSrc, assetUrl, onRendered }: PhotoStageProps) 
 
       ctx.drawImage(photo, 0, 0, canvas.width, canvas.height);
 
-      const result = landmarker.detect(photo);
-      const face = result.faceLandmarks[0];
+      const face = detectFace(landmarker, photo);
       if (!face) {
         setState('no-face');
         setMessage('No face found in that photo. Try one facing the camera.');
@@ -2877,6 +2920,77 @@ export function PhotoStage({ photoSrc, assetUrl, onRendered }: PhotoStageProps) 
     </div>
   );
 }
+```
+
+- [ ] **Step 8b: Write the detection ladder**
+
+`PhotoStage` above calls `detectFace`. Create `frontend/features/face-overlay/engine/detect.ts`:
+
+```ts
+import type { FaceLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision';
+
+/**
+ * Crops of the upper frame, tried in order until a face is found.
+ *
+ * Measured, not guessed: over the seven preset photographs, detecting on the
+ * full frame found a face in 2 of 7 — the head is a small fraction of a
+ * 896x1280 portrait, below what the detector's fixed-size input resolves. This
+ * ladder takes it to 4 of 7. The remaining three are mirror selfies with a
+ * phone in front of the face, which no crop can recover.
+ */
+const LADDER = [
+  { top: 0, height: 1 },
+  { top: 0, height: 0.5 },
+  { top: 0, height: 0.3 },
+  { top: 0.02, height: 0.2 },
+] as const;
+
+/**
+ * Finds one face, returning landmarks in FULL-FRAME normalised coordinates.
+ *
+ * The mapping back out of the crop is the part worth reading twice: MediaPipe
+ * normalises to whatever it was handed, so landmarks from a crop are relative
+ * to the crop. Passing those straight to placeOverlay would put the glasses in
+ * the wrong place by exactly the crop offset.
+ */
+export function detectFace(
+  landmarker: FaceLandmarker,
+  source: HTMLImageElement,
+): NormalizedLandmark[] | null {
+  const fullHeight = source.naturalHeight;
+  const fullWidth = source.naturalWidth;
+
+  const work = document.createElement('canvas');
+  const ctx = work.getContext('2d');
+  if (!ctx) return null;
+
+  for (const rung of LADDER) {
+    const sy = Math.round(rung.top * fullHeight);
+    const sh = Math.round(rung.height * fullHeight);
+
+    work.width = fullWidth;
+    work.height = sh;
+    ctx.clearRect(0, 0, fullWidth, sh);
+    ctx.drawImage(source, 0, sy, fullWidth, sh, 0, 0, fullWidth, sh);
+
+    const found = landmarker.detect(work).faceLandmarks[0];
+    if (found) {
+      // x is unchanged — the crop is full width. Only y needs mapping.
+      return found.map((point) => ({
+        ...point,
+        y: (point.y * sh + sy) / fullHeight,
+      }));
+    }
+  }
+
+  return null;
+}
+```
+
+Add the import to `PhotoStage.tsx`:
+
+```tsx
+import { detectFace } from '../engine/detect';
 ```
 
 - [ ] **Step 9: Write the feature's public surface**
