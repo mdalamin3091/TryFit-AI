@@ -40,7 +40,22 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
 
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      // Mobile specs assert layout that only holds at a phone viewport.
+      testIgnore: /tests\/mobile\//,
+    },
+    {
+      // Android is the live-demo device: the Mac Mini has no camera, so the
+      // judge-facing journey runs on a phone through an ngrok tunnel. Pixel 7
+      // is Chromium with isMobile and hasTouch, which is what that demo is.
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+      testMatch: /tests\/mobile\//,
+    },
+  ],
 
   webServer: [
     {

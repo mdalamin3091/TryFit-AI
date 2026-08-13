@@ -73,18 +73,23 @@ backend/tests/unit/*.spec.ts        no server, no database
 backend/tests/api/*.spec.ts         against the running server
 
 frontend/playwright.config.ts       starts BOTH servers; production build by default
+                                    two projects: `chromium` and `mobile` (Pixel 7)
 frontend/tests/fixtures/camera.ts   useFakeCamera / `fakeCamera` fixture
-frontend/tests/*.spec.ts            browser E2E
+frontend/tests/*.spec.ts            desktop E2E  (`chromium`, ignores tests/mobile/)
+frontend/tests/mobile/*.spec.ts     phone E2E    (`mobile`, 412x839, touch)
 ```
 
 Commands:
 
 ```bash
-cd backend  && npm test          # 20 tests, ~3s
-cd backend  && npm run test:unit # unit project only, no server needed
-cd frontend && npm test          # 12 tests, ~13s (includes a next build)
+cd backend  && npm test                   # 20 tests, ~3s
+cd backend  && npm run test:unit          # unit project only, no server needed
+cd frontend && npm test                   # both projects (includes a next build)
+cd frontend && npx playwright test --project=mobile   # phone only
 cd frontend && PW_DEV=1 npm run test:ui   # iterate against next dev
 ```
+
+The `mobile` project is Chromium with `isMobile` and `hasTouch`, so `.tap()` works and layout assertions run at a real phone width. It emulates the device; it does not replace running on one. Task 9b Step 10 is the real-device runbook.
 
 Prerequisites for the `api` project and all frontend E2E: Docker running, `npm run db:migrate`, `npm run db:seed`. The helpers fail with "run `npm run db:seed`" rather than a confusing assertion when the seed is missing.
 
@@ -3707,6 +3712,405 @@ a camera left running after navigation keeps the recording indicator lit."
 
 ---
 
+## Task 9b: Mobile live experience
+
+**Android is the demo device.** The Mac Mini has no camera, so the judge-facing journey runs on a phone over an ngrok tunnel. That makes this task load-bearing, not polish — a broken phone layout means no live demo at all.
+
+**Scope is deliberately narrow.** Not a responsive audit of the app. Exactly one sentence defines done:
+
+> The complete judge-facing journey — storefront → PDP → TRY LIVE → camera → capture → share — works beautifully on Android.
+
+Out of scope, and staying that way: `/try-on`, `/merchant`, the product modal, and the diffusion flow on mobile. Those are presented from the desktop.
+
+**Files:**
+- Create: `frontend/tests/mobile/product-page.spec.ts`
+- Create: `frontend/tests/mobile/live-try-on.spec.ts`
+- Modify: `frontend/features/product/components/ProductDetailView.tsx`
+- Modify: `frontend/features/product/components/CapabilityActions.tsx`
+- Modify: `frontend/features/face-overlay/components/LiveStage.tsx`
+- Modify: `frontend/features/share/components/ShareActions.tsx`
+- Modify: `frontend/app/layout.tsx`
+
+**Interfaces:**
+- Consumes: everything from Tasks 7, 9, 10.
+- Produces: no new exports. `LiveStage` gains a `portrait` behaviour driven by a media query, not a prop — the stage decides its own aspect from the viewport rather than making every caller pass it.
+
+- [x] **Step 1: The mobile Playwright project already exists** — DONE
+
+`frontend/playwright.config.ts` has a `mobile` project on `devices['Pixel 7']` (412×839, `isMobile`, `hasTouch`), matching `tests/mobile/`. The `chromium` project ignores that directory. Verify rather than repeat:
+
+```bash
+cd frontend && npx playwright test --project=mobile --reporter=list
+```
+
+- [ ] **Step 2: Add the viewport meta**
+
+Without this, Android Chrome renders at a 980px virtual width and scales down — every layout below looks correct in Playwright and wrong on the actual phone.
+
+In `frontend/app/layout.tsx`, add alongside the existing `metadata` export:
+
+```tsx
+import type { Metadata, Viewport } from 'next';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  // The live stage is a fixed-height camera view; letting it zoom on a
+  // double-tap during a demo is worse than locking it.
+  maximumScale: 1,
+  themeColor: '#0e0d10',
+};
+```
+
+Read `frontend/node_modules/next/dist/docs/` on the viewport export before writing this — it moved out of `metadata` in a recent version, and the exact shape matters.
+
+- [ ] **Step 3: Make the PDP single-column on a phone**
+
+In `ProductDetailView.tsx`, the layout grid is currently desktop-first. Replace the grid wrapper and its container with:
+
+```tsx
+    <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 md:px-10 md:pb-14 md:pt-14">
+```
+
+and
+
+```tsx
+      <div className="mt-6 grid grid-cols-1 gap-8 md:mt-10 md:grid-cols-[1.05fr_1fr] md:gap-12">
+```
+
+The `pb-32` on mobile reserves room for the sticky action bar in the next step. Without it the last control sits underneath the bar and cannot be tapped.
+
+- [ ] **Step 4: Make the try-on actions thumb-reachable**
+
+On a 412×839 phone the actions sit below the fold, under a tall product image. A judge should not have to scroll to find the feature being demoed.
+
+In `ProductDetailView.tsx`, wrap `CapabilityActions` so it pins to the bottom on mobile and returns to the flow on desktop:
+
+```tsx
+          <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-4 py-4 backdrop-blur md:static md:border-0 md:bg-transparent md:px-0 md:py-0 md:backdrop-blur-none">
+            <CapabilityActions
+              capabilities={product.capabilities}
+              activeMode={mode}
+              onSelect={(next) => {
+                setMode(next);
+                if (product.capabilities[next].engine === 'face_overlay') {
+                  logOverlayEvent({ productId: product.id, mode: next, type: 'started' });
+                  logOverlayEvent({ productId: product.id, mode: next, type: 'completed' });
+                }
+              }}
+            />
+          </div>
+```
+
+In `CapabilityActions.tsx`, raise the tap target and let the buttons sit side by side when there are two of them on a narrow screen:
+
+```tsx
+    <div className="flex gap-3 md:block md:space-y-3">
+      {modes.map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          onClick={() => onSelect(mode)}
+          className={cn(
+            'min-h-[52px] flex-1 rounded-full px-4 py-4 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors md:w-full md:text-[11px] md:tracking-[0.28em]',
+            activeMode === mode
+              ? 'bg-brand text-brand-foreground'
+              : 'border border-border text-foreground hover:border-brand hover:text-brand',
+          )}
+        >
+          {MODE_LABEL[mode]}
+        </button>
+      ))}
+    </div>
+```
+
+`min-h-[52px]` is the floor the mobile tests assert against. Two mono labels side by side at 412px is why the tracking tightens.
+
+- [ ] **Step 5: Make the live stage portrait-native**
+
+A phone camera is portrait; a landscape stage wastes most of the screen and crops the face. In `LiveStage.tsx`, request a portrait stream on narrow viewports and let the stage fill the height.
+
+Replace the `getUserMedia` constraints with:
+
+```ts
+    // Portrait on a phone, landscape on a laptop. Requesting the wrong
+    // orientation gets a letterboxed stream with a small face in the middle —
+    // and a small face is exactly what the detector struggles with.
+    const portrait = window.matchMedia('(max-width: 767px)').matches;
+    const video: MediaTrackConstraints = {
+      facingMode: 'user',
+      width: { ideal: portrait ? 720 : 1280 },
+      height: { ideal: portrait ? 1280 : 720 },
+    };
+
+    navigator.mediaDevices
+      .getUserMedia({ video, audio: false })
+```
+
+and replace the stage wrapper so it fills the viewport on mobile:
+
+```tsx
+      <div
+        className="relative mx-auto overflow-hidden rounded-2xl border border-border bg-surface md:rounded-[2rem]"
+        style={{ transform: 'scaleX(-1)' }}
+      >
+        <video ref={videoRef} playsInline muted className="invisible absolute h-px w-px" />
+        <canvas ref={canvasRef} className="h-auto w-full" />
+      </div>
+```
+
+`playsInline` is already there and must stay — without it, mobile Safari takes the video fullscreen, and Android browsers vary. Do not remove it.
+
+- [ ] **Step 6: Make Capture and Download thumb-sized**
+
+In `LiveStage.tsx`, replace the capture button with:
+
+```tsx
+        <button
+          type="button"
+          onClick={() => canvasRef.current && onCapture(canvasRef.current)}
+          className="min-h-[52px] w-full rounded-full bg-brand px-6 py-3.5 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-foreground transition-opacity hover:opacity-90 md:w-auto"
+        >
+          Capture
+        </button>
+```
+
+In `ShareActions.tsx`, apply the same floor to both buttons by changing their shared classes from `px-5 py-2.5` to:
+
+```
+min-h-[52px] flex-1 px-5 py-3.5 md:flex-none md:min-h-0 md:py-2.5
+```
+
+Web Share matters more here than on desktop: on Android it opens the real share sheet, which is a genuinely good demo beat.
+
+- [ ] **Step 7: Write the mobile PDP tests**
+
+Create `frontend/tests/mobile/product-page.spec.ts`:
+
+```ts
+import { test, expect } from '@playwright/test';
+
+/** Below this, a touch target is a miss risk. */
+const MIN_TAP_PX = 44;
+
+test.describe('product page on a phone', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/product/brass-rim-round-sunglasses');
+  });
+
+  test('does not scroll sideways', async ({ page }) => {
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, 'page scrolls horizontally').toBeLessThanOrEqual(1);
+  });
+
+  test('both try-on buttons are visible without scrolling', async ({ page }) => {
+    const live = page.getByRole('button', { name: /Try live/ });
+    const photo = page.getByRole('button', { name: 'Try on with a photo' });
+
+    // Pinned to the bottom on mobile: a judge must not have to scroll past a
+    // tall product image to reach the feature being demoed.
+    for (const button of [live, photo]) {
+      const box = await button.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.y, 'action sits below the fold').toBeLessThan(839);
+      expect(box!.height).toBeGreaterThanOrEqual(MIN_TAP_PX);
+    }
+  });
+
+  test('the action bar does not cover the last control', async ({ page }) => {
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    const addToBag = page.getByRole('button', { name: 'Add to bag' });
+    await expect(addToBag).toBeVisible();
+
+    const bar = await page.getByRole('button', { name: /Try live/ }).boundingBox();
+    const bag = await addToBag.boundingBox();
+
+    // The reserved bottom padding is what keeps these from overlapping.
+    expect(bag!.y + bag!.height).toBeLessThanOrEqual(bar!.y + 1);
+  });
+
+  test('the product image does not push the page taller than it needs', async ({ page }) => {
+    const image = page.locator('img').first();
+    const box = await image.boundingBox();
+
+    // A full-bleed square image on a 412px phone eats the whole viewport.
+    expect(box!.height).toBeLessThan(839);
+  });
+
+  test('a garment still offers only one mode', async ({ page }) => {
+    await page.goto('/product/oversized-graphic-tee');
+
+    await expect(page.getByRole('button', { name: 'Try on with a photo' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Try live/ })).toHaveCount(0);
+  });
+});
+```
+
+- [ ] **Step 8: Write the mobile live-journey test**
+
+This is the demo, asserted end to end at phone size.
+
+Create `frontend/tests/mobile/live-try-on.spec.ts`:
+
+```ts
+import { test, expect } from '../fixtures/camera';
+
+const GLASSES = '/product/brass-rim-round-sunglasses';
+const VIEWPORT_H = 839;
+
+test.describe('the judge-facing journey on a phone', () => {
+  test('storefront to live try-on to capture', async ({ page, fakeCamera }) => {
+    await fakeCamera('blank');
+
+    await page.goto('/');
+    await page.getByRole('link', { name: /Brass-Rim Round Sunglasses/ }).tap();
+    await page.waitForURL('**/product/**');
+
+    await page.getByRole('button', { name: /Try live/ }).tap();
+
+    const canvas = page.locator('canvas');
+    await expect(canvas).toBeVisible();
+
+    await page.getByRole('button', { name: 'Capture' }).tap();
+    await expect(page.getByRole('button', { name: 'Download' })).toBeVisible();
+  });
+
+  test('the camera stage fits the viewport', async ({ page, fakeCamera }) => {
+    await fakeCamera('blank');
+    await page.goto(GLASSES);
+    await page.getByRole('button', { name: /Try live/ }).tap();
+
+    const canvas = page.locator('canvas');
+    await expect(canvas).toBeVisible();
+
+    const box = await canvas.boundingBox();
+    // Neither letterboxed into a sliver nor taller than the screen.
+    expect(box!.height).toBeGreaterThan(VIEWPORT_H * 0.35);
+    expect(box!.height).toBeLessThanOrEqual(VIEWPORT_H);
+    expect(box!.width).toBeLessThanOrEqual(412);
+  });
+
+  test('requests a portrait stream on a phone', async ({ page, fakeCamera }) => {
+    await fakeCamera('blank');
+
+    // Record what the app actually asked the camera for.
+    await page.addInitScript(() => {
+      const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = (constraints) => {
+        (window as unknown as { __constraints?: unknown }).__constraints = constraints;
+        return original(constraints);
+      };
+    });
+
+    await page.goto(GLASSES);
+    await page.getByRole('button', { name: /Try live/ }).tap();
+    await expect(page.locator('canvas')).toBeVisible();
+
+    const constraints = await page.evaluate(
+      () => (window as unknown as { __constraints?: { video?: { width?: { ideal: number }; height?: { ideal: number } } } }).__constraints,
+    );
+
+    // A landscape request on a phone yields a letterboxed stream with a small
+    // face in the middle — the case the detector handles worst.
+    expect(constraints?.video?.height?.ideal).toBeGreaterThan(
+      constraints?.video?.width?.ideal ?? 0,
+    );
+  });
+
+  test('capture and download stay thumb-sized', async ({ page, fakeCamera }) => {
+    await fakeCamera('blank');
+    await page.goto(GLASSES);
+    await page.getByRole('button', { name: /Try live/ }).tap();
+    await expect(page.locator('canvas')).toBeVisible();
+
+    const capture = page.getByRole('button', { name: 'Capture' });
+    expect((await capture.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+    await capture.tap();
+    const download = page.getByRole('button', { name: 'Download' });
+    expect((await download.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test('a blocked camera explains itself on a phone too', async ({ page, fakeCamera }) => {
+    await fakeCamera('denied');
+    await page.goto(GLASSES);
+    await page.getByRole('button', { name: /Try live/ }).tap();
+
+    await expect(page.getByText(/Camera access was blocked/)).toBeVisible();
+  });
+});
+```
+
+- [ ] **Step 9: Run both projects**
+
+```bash
+cd frontend && npm test
+```
+Expected: `chromium` and `mobile` both green. A horizontal-overflow failure is almost always one fixed-width child — find it with:
+
+```js
+[...document.querySelectorAll('*')].filter(el => el.scrollWidth > document.documentElement.clientWidth)
+```
+
+- [ ] **Step 10: Verify on the real Android device over ngrok**
+
+Playwright emulates a phone; it does not prove a real camera, a real tunnel, or real Android Chrome. Do this on the actual device.
+
+```bash
+# terminal 1 — backend
+cd backend && npm run dev
+
+# terminal 2 — frontend, production build (same as the tests)
+cd frontend && npm run build && npm run start
+
+# terminal 3 — tunnel ONLY port 3000
+ngrok http 3000
+```
+
+**Tunnel port 3000 alone.** `next.config.ts` rewrites `/api/*` and `/uploads/*` to `localhost:5000` **server-side**, so the backend never needs to be exposed. A second tunnel is not required and would break the same-origin assumption in `lib/api.ts`.
+
+On the Android phone, open the `https://` ngrok URL and check:
+
+- [ ] The page loads and does not scroll sideways
+- [ ] `TRY LIVE` is visible without scrolling
+- [ ] Tapping it prompts for camera permission; granting it starts the front camera
+- [ ] Glasses track your face as you move and tilt — **this is the check Playwright cannot make**
+- [ ] The mirroring is correct: moving right moves your image right, like a mirror
+- [ ] `Capture` then `Download` produces a PNG in the phone's downloads
+- [ ] `Share` opens the Android share sheet
+
+The first load pulls the 3.6MB model through the tunnel. Load the page once before demoing so it is cached.
+
+If the page loads but assets 404, ngrok is rewriting the Host header — start it with `ngrok http 3000 --host-header=rewrite`.
+
+- [ ] **Step 11: Verify and commit**
+
+```bash
+cd frontend && npx tsc --noEmit && npm run lint && npm test
+cd /Users/globalarraytics/Desktop/Ashik/Projcts/TryFit-AI
+git add frontend/features frontend/app frontend/tests
+git commit -m "feat(web): make the live try-on journey work on Android
+
+Android is the demo device — the Mac Mini has no camera, so the judge-facing
+journey runs on a phone over an ngrok tunnel. Scope is that journey only:
+storefront, PDP, live stage, capture, share. /try-on and /merchant stay
+desktop.
+
+The live stage now requests a portrait stream on narrow viewports. Asking for
+landscape on a phone returns a letterboxed frame with a small face in the
+middle, which is the case the landmark detector handles worst.
+
+Try-on actions pin to the bottom on mobile so the feature being demoed is not
+below the fold under a tall product image."
+```
+
+---
+
 ## Task 10: Share card
 
 **Files:**
@@ -4632,13 +5036,46 @@ DevTools → Network → Offline, then:
 
 Expected: tracking works. Anything that fails here is fetching from a CDN and must be vendored.
 
-- [ ] **Step 5: Confirm the secure-context decision**
+- [ ] **Step 5: Stand up the demo topology**
 
-Confirm the demo runs from `http://localhost:3000`, not a LAN IP. `getUserMedia` refuses an insecure context, and a LAN IP is one. If a second machine must reach it, set up HTTPS now — not on stage.
+The Mac Mini has no camera, so the live segment runs on the Android phone through ngrok. Everything else is presented from the Mac.
 
-- [ ] **Step 6: Pre-grant the camera permission**
+```
+Mac Mini                                    Android phone
+├─ backend      :5000                       └─ Chrome → https://<id>.ngrok-free.app
+├─ next start   :3000  ──rewrites /api──┘        (live try-on segment only)
+└─ ngrok http 3000
+```
 
-On the exact browser profile you will present from, open the sunglasses PDP, start live mode, and grant the permission. Chrome remembers it per origin, so the prompt will not interrupt the run.
+```bash
+cd backend  && npm run dev
+cd frontend && npm run build && npm run start
+ngrok http 3000
+```
+
+**Tunnel port 3000 only.** The Next server proxies `/api/*` and `/uploads/*` to the backend itself, so the backend is never exposed.
+
+Pin the URL if your ngrok plan allows a static domain — a URL that changes between rehearsal and demo invalidates the cached model and the granted camera permission, which is exactly the wrong moment to rediscover both.
+
+- [ ] **Step 6: Pre-warm the phone**
+
+On the actual Android device, on the actual ngrok URL:
+
+- [ ] Open the sunglasses PDP and start live mode
+- [ ] Grant the camera permission — Chrome remembers it per origin, so it will not interrupt the run
+- [ ] Confirm the 3.6MB model is cached: reload and check the stage starts in about a second
+- [ ] Turn off battery saver — it throttles background timers and drops the frame rate
+- [ ] Set screen timeout to 5+ minutes, and turn on Do Not Disturb
+
+A notification banner mid-demo is a small thing that reads as a big one.
+
+- [ ] **Step 6b: Decide how the phone screen is seen**
+
+A live try-on nobody can see is not a demo. Pick one and rehearse it:
+
+- Screen-mirror to the projector (scrcpy over USB is the most reliable; Google Cast needs the venue network)
+- Hold the phone to the camera if presenting over a call
+- Fall back to a pre-recorded 20s screen capture of the live try-on — record this during rehearsal regardless. It is the cheapest insurance in the whole plan.
 
 - [ ] **Step 7: Run the full demo script against a timer**
 
@@ -4727,12 +5164,16 @@ Estimates include writing each task's tests — roughly a 25% uplift on the spec
 
 | Day | Tasks | Ends with |
 |---|---|---|
-| **1** | 0, 1, 2, 3 | Capability router live; `GET /products` reports engines per mode; toggle endpoint working |
+| **1** | ~~0~~, 1, 2, 3 | Capability router live; `GET /products` reports engines per mode; toggle endpoint working |
 | **2** | 6, 7, 8 | A real product page, and glasses composited onto a still photograph |
-| **3** | 9, 10 | Live webcam tracking and a downloadable share card |
+| **3** | 9, **9b**, 10 | Live webcam tracking, working on Android over ngrok, and a share card |
 | **4** *(or day 3 evening)* | 4, 5, 11, 12 | Analytics, dashboard, hardening, rehearsal |
 
+Task 0 is already done, which buys back the 1.5h that Task 9b costs.
+
 Tasks 4 and 5 (analytics) sit late deliberately: they depend only on Task 1, so they can slide without blocking anything, and the dashboard is the most compressible item on the list.
+
+**Task 9b is on the critical path, not after it.** It ships the same day as Task 9 because the demo device is a phone — a live stage that only works at 1440px is not a demo. Do 9b before 10: a share card nobody can reach on the demo device is worth less than a live stage they can.
 
 If the schedule slips, the cut list opens rather than the day extending.
 
@@ -4743,11 +5184,15 @@ If the schedule slips, the cut list opens rather than the day extending.
 If the schedule slips, drop in this order. Everything above the line is load-bearing for the demo narrative.
 
 1. **Task 11, Step 4** — `DailyChart`. Keep `StatTiles`.
-2. **Task 9, Steps 4** — the eyewear photo mode. `PhotoStage` still exists as the engine's verification harness; it just stops being offered on the PDP. Live mode alone carries eyewear.
+2. **Task 9, Step 4** — the eyewear photo mode. `PhotoStage` still exists as the engine's verification harness; it just stops being offered on the PDP. Live mode alone carries eyewear.
 3. **Task 10** — Web Share only; keep the download button.
-4. **Task 0** — one pair of sunglasses instead of three.
+4. **Task 9b, Steps 7–8** — the mobile tests, never Steps 2–6. If the schedule collapses, the mobile *layout* still ships and gets verified by hand on the device in Step 10. Shipping the tests without the layout is backwards — the layout is what the judge sees.
 
-**Never cut:** Tasks 1, 2, 7, 9, 12. Task 12 in particular.
+~~4. Task 0 — one pair of sunglasses instead of three.~~ Already done; three exist.
+
+**Never cut:** Tasks 1, 2, 7, 9, **9b**, 12. Task 12 in particular.
+
+Task 9b joins the never-cut list because the demo runs on Android. Cutting it does not cost polish — it costs the live demo, which is the highest-value thing in the build.
 
 **Tests are not on the cut list.** They are what makes the rest of the list safe to cut under time pressure: dropping a feature at 11pm on day 3 is only survivable if the suite tells you what the drop broke. If a slice's tests feel too expensive to write, that is a signal the slice is too big — split it, don't skip them.
 
@@ -4765,10 +5210,12 @@ If the schedule slips, drop in this order. Everything above the line is load-bea
 | 7 | one button vs two; PDP renders and generates; compare slider | E2E |
 | 8 | placement maths (centring, scaling, roll, landmark-order invariance); real-face composite | unit + E2E |
 | 9 | camera lifecycle; denied / missing / insecure; track release; live event logged | E2E |
+| 9b | no horizontal scroll; actions above the fold and ≥44px; stage fits the viewport; portrait stream requested; full journey by tap | E2E (`mobile`) |
 | 10 | PNG downloads from both engines; button gated on having a result | E2E |
 | 11 | tiles and rows; disabled live on clothing with its reason; toggle reaches the storefront; counter polls | E2E |
 
 Not covered by any test, verified by hand only:
+- **The real Android device.** Playwright emulates a Pixel 7 viewport with touch — it does not prove a real camera, a real tunnel, or real Android Chrome. Task 9b Step 10 is the device runbook.
 - **Landmark accuracy on a moving face.** The fake camera has no face in it. Task 8's still-image test covers the maths over a real photograph; tracking quality is a Task 9 manual check.
 - **Real provider output.** Every test runs on `mock`. Task 12 Step 3 is the only exercise of the live Space.
 - **Visual design.** No screenshot baselines — at this timescale they would cost more in churn than they catch.

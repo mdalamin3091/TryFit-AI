@@ -44,6 +44,12 @@ from what already works.
 | 5 | Capability / mode router | P1 |
 | 6 | Download + share card | P2 |
 | 7 | Static (photo) eyewear try-on — same engine as live, still image input | P2 |
+| 8 | Mobile layout for the judge-facing journey (storefront → PDP → live → capture → share) | P0 |
+
+Item 8 was added after the spec was approved: the presenting Mac Mini has no camera, so the
+live demo runs on an Android phone over ngrok. That makes a working phone layout a
+precondition for the P0 live feature rather than polish. It is deliberately scoped to the
+demo journey — `/try-on` and `/merchant` remain desktop-only.
 
 ### Explicitly out of scope
 
@@ -56,7 +62,9 @@ from what already works.
   answer to a judge than a fake login screen.
 - **Checkout.** `Add to bag` shows a toast and does nothing else.
 - **New AI providers.** The existing `gradio` / `fal` / `mock` provider set is unchanged.
-- **A test runner.** Consistent with the existing project decision; verification is manual.
+- **A full responsive pass.** Only the judge-facing journey is made to work on a phone.
+  `/try-on`, `/merchant`, and the product modal stay desktop-only and are presented from the
+  Mac.
 
 ---
 
@@ -377,8 +385,15 @@ implementation; the initial values are starting points, not measurements.
 `frontend/public/mediapipe/` and loaded from there.** The library's default is a Google CDN.
 The live feature must work with the network off; this is verified explicitly in S6.
 
-**`getUserMedia` requires a secure context.** `localhost` qualifies; a LAN IP does not. The
-demo runs from `localhost`.
+**`getUserMedia` requires a secure context.** `localhost` qualifies; a LAN IP does not.
+Development runs from `localhost`; the demo runs on an Android phone over an ngrok HTTPS
+tunnel, because the presenting Mac Mini has no camera. Only port 3000 is tunnelled — the
+Next server proxies `/api/*` and `/uploads/*` to the backend itself.
+
+Because the demo device is a phone, the judge-facing journey (storefront, product page,
+live stage, capture, share) must work at a 412px viewport. That is a scoped requirement,
+not a full responsive pass: `/try-on` and `/merchant` stay desktop-only and are presented
+from the Mac.
 
 The webcam stage is mirrored (selfie view) with a CSS `scaleX(-1)` on the stage wrapper so
 video and canvas flip together and the landmark math stays in un-mirrored coordinates.
@@ -534,9 +549,12 @@ than being hidden or apologised for.
 | Risk | Mitigation |
 |---|---|
 | Gradio Space paused or changed on demo day | Pre-generate every demo combination and keep the results. Verify the Space the morning of. `TRYON_PROVIDER=mock` as a last resort. |
-| Venue network fails | MediaPipe assets vendored locally; verified with the network disabled during S6. |
-| `getUserMedia` blocked by an insecure context | Demo from `localhost`. Decided in S3, not on stage. |
-| Camera permission prompt interrupts the demo | Permission granted during rehearsal on the same browser profile. |
+| Venue network fails | MediaPipe assets vendored locally. But the phone reaches the app through ngrok, so a dead network kills the live segment regardless of vendoring — the recorded fallback clip is the real mitigation. |
+| `getUserMedia` blocked by an insecure context | ngrok serves HTTPS, which satisfies it. Never demo over a LAN IP. |
+| Phone screen not visible to judges | Screen mirroring rehearsed, plus a pre-recorded clip of the live try-on. |
+| ngrok URL changes between rehearsal and demo | Pin a static domain if the plan allows; otherwise re-warm the phone, since the cached model and the camera permission are both per-origin. |
+| Battery saver throttles the frame rate on the phone | Disabled before the demo. |
+| Camera permission prompt interrupts the demo | Granted during rehearsal on the same phone and the same origin. |
 | `429` from the global rate limit | `TRYON_RATE_LIMIT_PER_HOUR=200` before presenting. |
 | Landmark tuning consumes day 2 | `landmarks.ts` is pure and is built against a still image first; the video loop attaches afterwards. |
 | Asset sourcing stalls | 90-minute timebox on S0, then the vector-frame fallback. |
@@ -546,8 +564,11 @@ than being hidden or apologised for.
 
 ## 11. Verification
 
-No test runner, per the existing project decision. Verification is manual and each slice has
-an explicit check:
+**Superseded:** the no-test-runner decision was reversed at the user's direction after
+approval. Playwright is now the single runner for both projects, with three projects —
+backend `unit` and `api`, frontend `chromium` and `mobile` (Pixel 7). The manual checks
+below still apply as the *additional* verification each slice needs; they are no longer the
+only verification.
 
 - **S1** — `npm run db:migrate && npm run db:seed` succeeds; `GET /api/v1/products` returns
   `capabilities` with `live.supported: false` for garments and `true` for eyewear.

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored MediaPipe: third-party build output, not ours to lint.
+    "public/mediapipe/**",
   ]),
   {
     // Playwright names its fixture callback `use`, which the React plugin reads
