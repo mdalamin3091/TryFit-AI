@@ -1,5 +1,6 @@
 // Public surface of the feature. Outside code imports from here only.
 export { PhotoStage } from './components/PhotoStage';
+export { LiveStage } from './components/LiveStage';
 export { OverlayPicker } from './components/OverlayPicker';
 export { logOverlayEvent } from './api';
 export {

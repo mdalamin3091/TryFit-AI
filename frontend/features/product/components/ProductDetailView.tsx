@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useProduct, type TryOnMode } from '@/features/catalog';
+import { LiveStage, PhotoStage, logOverlayEvent } from '@/features/face-overlay';
 import { MirrorPane, useTryOnJob } from '@/features/try-on';
 import { CapabilityActions } from './CapabilityActions';
 import { PhotoTryOnPanel } from './PhotoTryOnPanel';
@@ -15,6 +16,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
   const { data: product, isPending, error } = useProduct(slug);
   const [mode, setMode] = useState<TryOnMode | null>(null);
   const [personSrc, setPersonSrc] = useState<string | null>(null);
+  const [overlayPhoto, setOverlayPhoto] = useState<string | null>(null);
   const [addedToBag, setAddedToBag] = useState(false);
 
   const { start, reset, job, isBusy, error: jobError } = useTryOnJob();
@@ -45,15 +47,26 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
 
       <div className="mt-10 grid grid-cols-1 gap-12 md:grid-cols-[1.05fr_1fr]">
         <div className="flex items-start justify-center">
-          <MirrorPane
-            idleSrc={product.imageUrl}
-            personSrc={personSrc}
-            emptyHint="Pick a photo to see it on you."
-            job={job}
-            isBusy={isBusy}
-            error={jobError}
-            onRetry={reset}
-          />
+          {mode === 'live' &&
+          product.capabilities.live.engine === 'face_overlay' &&
+          product.overlayAssetUrl ? (
+            <LiveStage assetUrl={product.overlayAssetUrl} />
+          ) : mode === 'photo' &&
+            product.capabilities.photo.engine === 'face_overlay' &&
+            product.overlayAssetUrl &&
+            overlayPhoto ? (
+            <PhotoStage photoSrc={overlayPhoto} assetUrl={product.overlayAssetUrl} />
+          ) : (
+            <MirrorPane
+              idleSrc={product.imageUrl}
+              personSrc={personSrc}
+              emptyHint="Pick a photo to see it on you."
+              job={job}
+              isBusy={isBusy}
+              error={jobError}
+              onRetry={reset}
+            />
+          )}
         </div>
 
         <div className="space-y-8">
@@ -69,8 +82,33 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
           <CapabilityActions
             capabilities={product.capabilities}
             activeMode={mode}
-            onSelect={setMode}
+            onSelect={(next) => {
+              setMode(next);
+              // Only the browser engine reports its own events — diffusion jobs
+              // are logged server-side in try-on.service. Both fire together
+              // because the overlay engine has no asynchronous phase: it is
+              // running the moment the mode opens.
+              if (product.capabilities[next].engine === 'face_overlay') {
+                logOverlayEvent({ productId: product.id, mode: next, type: 'started' });
+                logOverlayEvent({ productId: product.id, mode: next, type: 'completed' });
+              }
+            }}
           />
+
+          {mode === 'photo' && product.capabilities.photo.engine === 'face_overlay' ? (
+            <label className="block cursor-pointer rounded-2xl border border-dashed border-border px-5 py-6 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:border-brand hover:text-brand">
+              {overlayPhoto ? 'Choose another photo' : 'Upload a photo of your face'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) setOverlayPhoto(URL.createObjectURL(file));
+                }}
+              />
+            </label>
+          ) : null}
 
           {mode === 'photo' && product.capabilities.photo.engine === 'fashn_vton' ? (
             <PhotoTryOnPanel
