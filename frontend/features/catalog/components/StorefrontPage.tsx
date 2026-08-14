@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ThemeToggle } from '@/shared/components/ThemeToggle';
 import { ProductGrid } from './ProductGrid';
 import { ProductModal } from './ProductModal';
 
@@ -17,12 +18,15 @@ export function StorefrontPage() {
             Every piece can be tried on with your own photo before you buy it.
           </p>
         </div>
-        <Link
-          href="/try-on"
-          className="rounded-full border border-border px-6 py-3 font-mono text-[10px] uppercase tracking-[0.22em] transition-colors hover:border-brand hover:text-brand"
-        >
-          Open fitting room
-        </Link>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <Link
+            href="/try-on"
+            className="rounded-full border border-border px-6 py-3 font-mono text-[10px] uppercase tracking-[0.22em] transition-colors hover:border-brand hover:text-brand"
+          >
+            Open fitting room
+          </Link>
+        </div>
       </header>
 
       <ProductGrid />

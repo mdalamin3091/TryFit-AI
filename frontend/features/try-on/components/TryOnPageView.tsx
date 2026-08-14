@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useProducts } from '@/features/catalog';
+import { ThemeToggle } from '@/shared/components/ThemeToggle';
 import { cn } from '@/lib/utils';
 import { useObjectUrl } from '../hooks/useObjectUrl';
 import { usePresetModels } from '../hooks/usePresetModels';
@@ -82,12 +83,15 @@ export function TryOnPageView() {
         <span className="font-mono text-[10px] uppercase tracking-[0.32em] text-brand">
           Fitting Room
         </span>
-        <Link
-          href="/"
-          className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-foreground"
-        >
-          Back to shop
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link
+            href="/"
+            className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-foreground"
+          >
+            Back to shop
+          </Link>
+          <ThemeToggle />
+        </div>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(360px,420px)_1fr]">

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ThemeToggle } from '@/shared/components/ThemeToggle';
 import { useState } from 'react';
 import { useProduct, type TryOnMode } from '@/features/catalog';
 import { LiveStage, PhotoStage, logOverlayEvent } from '@/features/face-overlay';
@@ -43,12 +44,15 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
     // pb-32 on mobile reserves room for the fixed action bar below; without it
     // the last control sits underneath the bar and cannot be tapped.
     <main className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 md:px-10 md:pb-14 md:pt-14">
-      <Link
-        href="/"
-        className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-brand"
-      >
-        ← The Collection
-      </Link>
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          href="/"
+          className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-brand"
+        >
+          ← The Collection
+        </Link>
+        <ThemeToggle />
+      </div>
 
       <div className="mt-6 grid grid-cols-1 gap-8 md:mt-10 md:grid-cols-[1.05fr_1fr] md:gap-12">
         <div className="flex items-start justify-center">

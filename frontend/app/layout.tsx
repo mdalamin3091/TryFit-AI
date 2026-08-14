@@ -35,7 +35,12 @@ export const viewport: Viewport = {
   // The live stage is a fixed camera view; a double-tap zoom mid-demo is worse
   // than locking it.
   maximumScale: 1,
-  themeColor: "#0e0d10",
+  // The Android address bar takes its colour from here, so it has to follow
+  // the theme or it sits as a dark band above a light page.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4efe7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e0d10" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -43,7 +48,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark ${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
+      // No hardcoded `dark` here: next-themes owns this class now, and a
+      // literal one would pin the page dark and fight the toggle.
+      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
         <Providers>{children}</Providers>
