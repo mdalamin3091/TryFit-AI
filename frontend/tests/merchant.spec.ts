@@ -128,4 +128,33 @@ test.describe('merchant dashboard', () => {
     // number ticks up while a judge is watching.
     await expect.poll(readTile, { timeout: 20_000 }).toBeGreaterThan(before);
   });
+
+  test('names the connected platform rather than presenting a separate world', async ({
+    page,
+    request,
+  }) => {
+    const user = await request
+      .post('http://localhost:5000/api/v1/users/sign-in', {
+        data: { email: `m-${Date.now()}@e.com` },
+      })
+      .then((r) => r.json())
+      .then((b: { data: { id: string } }) => b.data);
+
+    await request.patch('http://localhost:5000/api/v1/users/me/store', {
+      headers: { 'x-tryfit-user': user.id },
+      data: { platform: 'shopify', storeName: 'Aurora Apparel' },
+    });
+
+    await page.addInitScript((id) => localStorage.setItem('tryfit.userId', id), user.id);
+    await page.goto('/merchant');
+
+    // Same account, more capability — not a second dashboard.
+    await expect(page.getByText(/connected store/i)).toBeVisible();
+    await expect(page.getByText('Aurora Apparel')).toBeVisible();
+  });
+
+  test('explains that this screen stands in for the platform app', async ({ page }) => {
+    await page.goto('/merchant');
+    await expect(page.getByText(/what the .* app's admin screen shows/i)).toBeVisible();
+  });
 });

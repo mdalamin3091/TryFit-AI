@@ -65,7 +65,7 @@ export function CapabilityTable() {
       // Invalidate the list AND every detail — the storefront and any open PDP
       // both render from capabilities.
       void queryClient.invalidateQueries({ queryKey: queryKeys.products.list() });
-      void queryClient.invalidateQueries({ queryKey: ['products', 'detail'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.products.details() });
     },
   });
 
