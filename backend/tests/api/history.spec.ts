@@ -50,14 +50,41 @@ test.describe('try-on history', () => {
   });
 
   test('never leaks another account history', async ({ request }) => {
-    const a = await dataOf<{ id: string }>(
-      await request.post('/api/v1/users/sign-in', { data: { email: `h3-${Date.now()}@e.com` } }),
+    // Both accounts are created here, and the job is created here, so the
+    // assertion cannot be satisfied by whatever an earlier test happened to
+    // leave behind. Delete the userId scoping and this test goes red.
+    const owner = await dataOf<{ id: string }>(
+      await request.post('/api/v1/users/sign-in', { data: { email: `own-${Date.now()}@e.com` } }),
     );
-    const history = await dataOf<HistoryEntry[]>(
-      await request.get('/api/v1/try-on/history', { headers: { 'x-tryfit-user': a.id } }),
+    const stranger = await dataOf<{ id: string }>(
+      await request.post('/api/v1/users/sign-in', { data: { email: `str-${Date.now()}@e.com` } }),
     );
-    // The seeded demo account has jobs; a fresh account must not see them.
-    expect(history).toEqual([]);
+
+    const presets = await dataOf<Array<{ id: string }>>(await request.get('/api/v1/preset-models'));
+    const products = await dataOf<Array<{ id: string; tryOnCategory: string }>>(
+      await request.get('/api/v1/products'),
+    );
+    const garment = products.find((p) => p.tryOnCategory === 'clothing')!;
+
+    await request.post('/api/v1/try-on', {
+      headers: { 'x-tryfit-user': owner.id },
+      multipart: {
+        personSource: 'preset',
+        presetModelId: presets[0]!.id,
+        garmentSource: 'catalog',
+        productId: garment.id,
+      },
+    });
+
+    const ownerHistory = await dataOf<unknown[]>(
+      await request.get('/api/v1/try-on/history', { headers: { 'x-tryfit-user': owner.id } }),
+    );
+    const strangerHistory = await dataOf<unknown[]>(
+      await request.get('/api/v1/try-on/history', { headers: { 'x-tryfit-user': stranger.id } }),
+    );
+
+    expect(ownerHistory).toHaveLength(1);
+    expect(strangerHistory).toEqual([]);
   });
 
   test('requires a signed-in account', async ({ request }) => {

@@ -5,6 +5,7 @@ import { config } from '../../config';
 import { prisma } from '../../lib/prisma';
 import ApiError from '../../utils/ApiError';
 import logger from '../../utils/logger';
+import type { TryOnStatus } from '../../generated/client';
 import { analyticsService } from '../analytics/analytics.service';
 import { getTryOnProvider } from './providers';
 import { engineFor } from './try-on.registry';
@@ -268,7 +269,7 @@ const getJob = async (id: string): Promise<TryOnJobResponse> => {
 
 export interface HistoryEntry {
   id: string;
-  status: string;
+  status: TryOnStatus;
   resultUrl: string | null;
   productName: string | null;
   createdAt: string;
