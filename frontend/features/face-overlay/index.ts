@@ -10,7 +10,7 @@ export {
   // Exported for the placement tests, which assert the scaling rule directly
   // rather than hard-coding the constant in two places.
   OVERLAY_WIDTH_RATIO,
-  OVERLAY_BROW_OFFSET_RATIO,
+  OVERLAY_EYE_OFFSET_RATIO,
 } from './engine/landmarks';
 export { drawOverlay, loadImage } from './engine/draw';
 export { detectFace } from './engine/detect';

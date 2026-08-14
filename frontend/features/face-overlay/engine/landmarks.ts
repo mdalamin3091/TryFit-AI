@@ -38,16 +38,18 @@ export const RIGHT_EYE_OUTER = 263;
 export const OVERLAY_WIDTH_RATIO = 1.8;
 
 /**
- * How far up the frame sits from the eye line, as a fraction of its width.
+ * How far the frame sits off the eye line, as a fraction of its width.
  *
- * A fraction rather than a pixel count on purpose: the lift has to scale with
- * the face, or it reads as correct at one distance and wrong at every other.
+ * Positive lifts toward the brow, negative pushes down the nose. A fraction
+ * rather than a pixel count on purpose: the offset has to scale with the face,
+ * or it reads as correct at one camera distance and wrong at every other.
  *
- * Tuned against a real front-on portrait. 0.06 sat the frames on the brow
- * rather than on the eyes — about 2-3px too high on a 142px-wide overlay,
- * which is where 0.042 comes from.
+ * Chosen by rendering one portrait at 0.06 / 0.042 / 0.025 / 0.01 / 0 / -0.02
+ * and comparing against a photograph of the real eyewear. Everything positive
+ * rode toward the brow; -0.02 seats the lenses over the eyes with the bridge
+ * on the nose, which is where worn sunglasses actually sit.
  */
-export const OVERLAY_BROW_OFFSET_RATIO = 0.042;
+export const OVERLAY_EYE_OFFSET_RATIO = -0.02;
 
 /**
  * Places an overlay across the eye line.
@@ -74,10 +76,12 @@ export function placeOverlay(a: Point, b: Point, frame: Size, asset: Size): Over
   const angle = Math.atan2(dy, dx);
 
   // Perpendicular to the eye line, pointing toward the brow. Rotating the unit
-  // eye vector by -90deg gives (dy, -dx) / d.
+  // eye vector by -90deg gives (dy, -dx) / d. A negative ratio therefore walks
+  // down the nose, and does so along the head's own axis rather than straight
+  // down the image — so it stays correct on a tilted head.
   const px = dy / eyeDistance;
   const py = -dx / eyeDistance;
-  const offset = width * OVERLAY_BROW_OFFSET_RATIO;
+  const offset = width * OVERLAY_EYE_OFFSET_RATIO;
 
   return {
     x: (lx + rx) / 2 + px * offset,

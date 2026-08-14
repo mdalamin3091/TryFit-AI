@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import {
-  OVERLAY_BROW_OFFSET_RATIO,
+  OVERLAY_EYE_OFFSET_RATIO,
   OVERLAY_WIDTH_RATIO,
   placeOverlay,
   type Point,
@@ -69,29 +69,44 @@ test.describe('overlay placement', () => {
     }
   });
 
-  test('sits above the eye line, toward the brow', () => {
+  test('sits just below the eye line, where worn glasses rest', () => {
     const placement = placeOverlay(LEVEL_LEFT, LEVEL_RIGHT, FRAME, ASSET);
 
-    // Canvas y grows downward, so "up" is a smaller y than the eye line's 500.
-    expect(placement.y).toBeLessThan(500);
+    // Canvas y grows downward, so "below" is a larger y than the eye line's 500.
+    // Two tuning passes put the frames on the brow before a rendered comparison
+    // settled this, so the direction is worth asserting outright.
+    expect(placement.y).toBeGreaterThan(500);
   });
 
-  test('lifts by the tuned fraction of the overlay width, not more', () => {
+  test('offsets by the tuned fraction of the overlay width, not more', () => {
     const placement = placeOverlay(LEVEL_LEFT, LEVEL_RIGHT, FRAME, ASSET);
 
-    // The first tuning pass sat the frames on the brow instead of on the eyes.
-    // Pinning the magnitude — not just the sign — is what catches that, since
-    // "above the eye line" stays true however far above it drifts.
-    expect(500 - placement.y).toBeCloseTo(placement.width * OVERLAY_BROW_OFFSET_RATIO, 5);
-    expect(OVERLAY_BROW_OFFSET_RATIO).toBeLessThan(0.05);
+    // Pinning the magnitude, not just the side of the eye line — "below" stays
+    // true however far below it drifts.
+    expect(placement.y - 500).toBeCloseTo(placement.width * -OVERLAY_EYE_OFFSET_RATIO, 5);
+    // Past roughly a twentieth of the width the frames slide down the nose.
+    expect(Math.abs(OVERLAY_EYE_OFFSET_RATIO)).toBeLessThan(0.05);
   });
 
-  test('the lift scales with the face, so it holds at any distance', () => {
+  test('the offset scales with the face, so it holds at any distance', () => {
     const near = placeOverlay({ x: 0.35, y: 0.5 }, { x: 0.65, y: 0.5 }, FRAME, ASSET);
     const far = placeOverlay({ x: 0.45, y: 0.5 }, { x: 0.55, y: 0.5 }, FRAME, ASSET);
 
     // A pixel constant would read as correct at one distance and wrong at every
-    // other. Three times the eye separation, three times the lift.
-    expect(500 - near.y).toBeCloseTo((500 - far.y) * 3, 5);
+    // other. Three times the eye separation, three times the offset.
+    expect(near.y - 500).toBeCloseTo((far.y - 500) * 3, 5);
+  });
+
+  test('the offset follows the head, not the image, on a tilted face', () => {
+    // A 45deg head tilt. The offset runs along the head's own axis, so it must
+    // pick up an x component — pushing straight down the image instead would
+    // slide the frames off a tilted face.
+    const placement = placeOverlay({ x: 0.4, y: 0.4 }, { x: 0.6, y: 0.6 }, FRAME, ASSET);
+
+    expect(placement.x).not.toBeCloseTo(500, 1);
+    expect(Math.hypot(placement.x - 500, placement.y - 500)).toBeCloseTo(
+      placement.width * Math.abs(OVERLAY_EYE_OFFSET_RATIO),
+      5,
+    );
   });
 });
