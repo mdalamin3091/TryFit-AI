@@ -51,3 +51,8 @@ export const getTryOn = catchAsync(async (req: Request, res: Response) => {
     data: job,
   });
 });
+
+export const getHistory = catchAsync(async (req: Request, res: Response) => {
+  const history = await tryOnService.listHistory(req.userId as string);
+  sendResponse(res, { statusCode: 200, success: true, message: 'History', data: history });
+});

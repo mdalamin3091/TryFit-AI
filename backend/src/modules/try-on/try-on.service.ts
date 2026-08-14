@@ -266,6 +266,31 @@ const getJob = async (id: string): Promise<TryOnJobResponse> => {
   return toResponse(job);
 };
 
+export interface HistoryEntry {
+  id: string;
+  status: string;
+  resultUrl: string | null;
+  productName: string | null;
+  createdAt: string;
+}
+
+const listHistory = async (userId: string): Promise<HistoryEntry[]> => {
+  const jobs = await prisma.tryOnJob.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+    take: 24,
+    include: { product: { select: { name: true } } },
+  });
+
+  return jobs.map((job) => ({
+    id: job.id,
+    status: job.status,
+    resultUrl: job.resultPath ? toPublic(job.resultPath) : null,
+    productName: job.product?.name ?? null,
+    createdAt: job.createdAt.toISOString(),
+  }));
+};
+
 /**
  * Background maintenance runs fire-and-forget at startup and on an interval, so
  * an unhandled rejection here reaches process.on('unhandledRejection') and
@@ -324,6 +349,7 @@ const startSweeper = (): NodeJS.Timeout => {
 export const tryOnService = {
   createJob,
   getJob,
+  listHistory,
   recoverInterruptedJobs,
   startSweeper,
   sweepExpired,
