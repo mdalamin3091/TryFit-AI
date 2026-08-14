@@ -93,4 +93,19 @@ test.describe('user account', () => {
     });
     await errorOf(response, 400);
   });
+
+  test('the identity header survives a CORS preflight', async ({ request }) => {
+    // Same-origin through the Next proxy today, but a direct browser call must
+    // not fail preflight on the one header the whole app authenticates with.
+    const response = await request.fetch('/api/v1/users/me', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'http://localhost:3000',
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'x-tryfit-user',
+      },
+    });
+
+    expect(response.headers()['access-control-allow-headers'] ?? '').toContain('x-tryfit-user');
+  });
 });
