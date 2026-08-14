@@ -18,10 +18,7 @@ export function SignInForm() {
     event.preventDefault();
     try {
       await signIn.mutateAsync(email);
-      // Task 6 ruling: /dashboard doesn't exist until Task 9, so this demo
-      // redirects to /try-on — the route that exists today and carries the
-      // nav's credit chip. Task 9 restores router.push('/dashboard').
-      router.push('/try-on');
+      router.push('/dashboard');
     } catch {
       // signIn.isError below surfaces the failure; nothing else to do here.
     }

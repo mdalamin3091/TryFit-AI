@@ -1,8 +1,12 @@
 import { apiFetch } from '@/lib/api';
-import type { StorePlatform, User } from './types';
+import type { HistoryEntry, StorePlatform, User } from './types';
 
 export function getMe(): Promise<User> {
   return apiFetch<User>('/api/v1/users/me');
+}
+
+export function getHistory(): Promise<HistoryEntry[]> {
+  return apiFetch<HistoryEntry[]>('/api/v1/try-on/history');
 }
 
 export function signIn(email: string): Promise<User> {
