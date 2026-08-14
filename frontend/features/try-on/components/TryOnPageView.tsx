@@ -157,6 +157,7 @@ export function TryOnPageView() {
                     label="Drop a garment photo"
                     file={garmentFile}
                     onChange={setGarmentFile}
+                    crop={false}
                   />
                   {/* Category first: it is required to enable the CTA, and the
                       rail scrolls. Advisory guidance can sit below the fold;

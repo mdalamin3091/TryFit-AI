@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { CropModal } from '@/features/crop';
 import { cn } from '@/lib/utils';
 import { useObjectUrl } from '../hooks/useObjectUrl';
 
@@ -11,12 +12,17 @@ interface UploadDropzoneProps {
   label: string;
   file: File | null;
   onChange: (file: File | null) => void;
+  /** Cropping a flat-lay garment photo adds a step with no benefit; person photos default to on. */
+  crop?: boolean;
 }
 
-export function UploadDropzone({ label, file, onChange }: UploadDropzoneProps) {
+export function UploadDropzone({ label, file, onChange, crop = true }: UploadDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  // The crop sits between choosing a file and accepting it, so nothing
+  // downstream needs to know a crop happened.
+  const [pending, setPending] = useState<File | null>(null);
   const preview = useObjectUrl(file);
 
   // Mirrors the server's own checks so an obviously-bad file never costs a round trip.
@@ -31,6 +37,10 @@ export function UploadDropzone({ label, file, onChange }: UploadDropzoneProps) {
       return;
     }
     setError(null);
+    if (crop) {
+      setPending(next);
+      return;
+    }
     onChange(next);
   }
 
@@ -71,7 +81,12 @@ export function UploadDropzone({ label, file, onChange }: UploadDropzoneProps) {
         type="file"
         accept={ACCEPTED.join(',')}
         className="hidden"
-        onChange={(e) => accept(e.target.files?.[0])}
+        onChange={(e) => {
+          accept(e.target.files?.[0]);
+          // Clear the value so re-selecting the same file (e.g. after a
+          // cancelled crop) still fires this handler.
+          e.target.value = '';
+        }}
       />
 
       {error ? <p className="text-xs text-danger">{error}</p> : null}
@@ -83,6 +98,18 @@ export function UploadDropzone({ label, file, onChange }: UploadDropzoneProps) {
         >
           Remove
         </button>
+      ) : null}
+
+      {pending ? (
+        <CropModal
+          file={pending}
+          open
+          onCancel={() => setPending(null)}
+          onDone={(cropped) => {
+            onChange(cropped);
+            setPending(null);
+          }}
+        />
       ) : null}
     </div>
   );
