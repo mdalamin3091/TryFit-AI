@@ -31,6 +31,9 @@ test.describe('account', () => {
     await page.goto('/signin');
     await page.getByLabel('Email').fill(`ui2-${Date.now()}@example.com`);
     await page.getByRole('button', { name: 'Continue' }).click();
+
+    // Task 6 ruling: sign-in redirects to /try-on, not /dashboard, because
+    // /dashboard does not exist until Task 9. Task 9 changes this back.
     await expect(page).toHaveURL(/\/try-on/);
 
     await page.reload();

@@ -11,50 +11,59 @@ import { ThemeToggle } from './ThemeToggle';
  * done, at half the cost and without moving the storefront.
  */
 export function AppNav() {
-  const { user } = useUser();
+  const { user, isLoading } = useUser();
 
   return (
-    <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-3 md:px-10">
-      <div className="flex items-center gap-6">
+    <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-3 sm:gap-4 sm:px-6 md:px-10">
+      <div className="flex items-center gap-2 sm:gap-6">
         <Link href="/" className="font-display text-xl leading-none">
           TryFit
         </Link>
         {/*
-          On a phone (the demo device) these two labels crowd the credit chip
-          and wrap into a two-row header that eats the camera viewport, so
-          below `sm:` the labels are hidden rather than allowed to wrap.
-          `aria-label` keeps the link's accessible name intact either way —
-          the same string the visible text carries above `sm:`.
+          whitespace-nowrap stops each link's own words from breaking; the
+          tighter mobile tracking and gaps below `sm:` buy back the width
+          these two need to sit next to the chip without wrapping the header
+          to a second row. They stay visible and tappable at every width — a
+          link that is display:none on the demo device does not exist for
+          the audience.
         */}
-        <nav className="flex items-center gap-5">
+        <nav className="flex items-center gap-2 sm:gap-5">
           <Link
             href="/try-on"
-            aria-label="Trial Room"
-            className="hidden whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-foreground sm:inline"
+            className="inline-flex items-center whitespace-nowrap py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-muted transition-colors hover:text-foreground sm:tracking-[0.22em]"
           >
             Trial Room
           </Link>
           <Link
             href="/integrations"
-            aria-label="Integrations"
-            className="hidden whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-foreground sm:inline"
+            className="inline-flex items-center whitespace-nowrap py-2 font-mono text-[10px] uppercase tracking-[0.1em] text-muted transition-colors hover:text-foreground sm:tracking-[0.22em]"
           >
             Integrations
           </Link>
         </nav>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-3">
         <ThemeToggle />
-        {user ? (
+        {isLoading ? (
+          // Same footprint as the "Sign in" pill so nothing shifts once the
+          // query resolves — a signed-in user's id is in localStorage before
+          // /users/me returns, so without this the nav renders "Sign in" for
+          // a beat and then swaps to the credit chip, which reads as a bug
+          // on stage.
+          <span className="h-8 w-24 animate-pulse rounded-full bg-surface" aria-hidden />
+        ) : user ? (
           <>
-            {/* Exact copy — several specs assert this single string. */}
-            <span className="whitespace-nowrap rounded-full border border-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.22em] text-brand">
+            {/* Exact copy — several specs assert this single string. Tighter
+                mobile padding/tracking, same as the links above, so the chip
+                and Profile fit next to the toggle without pushing Profile
+                off the right edge of a phone viewport. */}
+            <span className="whitespace-nowrap rounded-full border border-border px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-brand sm:px-3 sm:py-1.5 sm:tracking-[0.22em]">
               {user.credits} credits
             </span>
             <Link
               href="/dashboard"
-              className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-foreground"
+              className="whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.08em] text-muted transition-colors hover:text-foreground sm:tracking-[0.22em]"
             >
               Profile
             </Link>
