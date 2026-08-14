@@ -36,4 +36,15 @@ test.describe('dashboard', () => {
     await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/signin/);
   });
+
+  test('a stale account id sends you to sign in, not to a blank page', async ({ page }) => {
+    // Re-seeding gives demo@tryfit.ai a new uuid while the phone still holds
+    // the old one. Before this, /dashboard rendered nothing at all.
+    await page.addInitScript(() =>
+      localStorage.setItem('tryfit.userId', '00000000-0000-4000-8000-000000000000'),
+    );
+    await page.goto('/dashboard');
+
+    await expect(page).toHaveURL(/\/signin/);
+  });
 });

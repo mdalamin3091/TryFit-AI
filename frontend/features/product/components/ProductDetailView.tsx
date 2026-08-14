@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { ThemeToggle } from '@/shared/components/ThemeToggle';
 import { useState } from 'react';
 import { useProduct, type TryOnMode } from '@/features/catalog';
 import { LiveStage, PhotoStage, logOverlayEvent } from '@/features/face-overlay';
@@ -51,7 +50,6 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
         >
           ← The Collection
         </Link>
-        <ThemeToggle />
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-8 md:mt-10 md:grid-cols-[1.05fr_1fr] md:gap-12">

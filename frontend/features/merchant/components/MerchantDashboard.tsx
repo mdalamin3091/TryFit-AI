@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useUser } from '@/features/account';
-import { ThemeToggle } from '@/shared/components/ThemeToggle';
 import { useAnalyticsSummary } from '../hooks/useAnalyticsSummary';
 import { CapabilityTable } from './CapabilityTable';
 import { DailyChart } from './DailyChart';
@@ -52,7 +51,6 @@ export function MerchantDashboard() {
         </div>
 
         <div className="flex items-center gap-3">
-          <ThemeToggle />
           <Link
             href="/"
             className="rounded-full border border-border px-6 py-3 font-mono text-[10px] uppercase tracking-[0.22em] transition-colors hover:border-brand hover:text-brand"

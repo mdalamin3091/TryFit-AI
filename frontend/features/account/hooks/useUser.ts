@@ -13,6 +13,10 @@ export const getUserId = (): string | null =>
 
 export const setUserId = (id: string): void => localStorage.setItem(STORAGE_KEY, id);
 
+const clearUserId = (): void => {
+  if (typeof window !== 'undefined') localStorage.removeItem(STORAGE_KEY);
+};
+
 export function useUser() {
   const query = useQuery({
     queryKey: queryKeys.user,
@@ -20,9 +24,17 @@ export function useUser() {
     // normal state on the storefront, not an error. But only a 401 means
     // "signed out" — a 500 or network failure must rethrow so react-query
     // can retry and the UI can distinguish a real outage from no account.
+    //
+    // A 401 also means the stored id is stale — e.g. a reseed minted
+    // demo@tryfit.ai a new uuid while this browser still holds the old one.
+    // Clearing it here is what lets AccountSummary's `!user` guard actually
+    // redirect instead of looping forever on an id that will never resolve.
     queryFn: () =>
       getMe().catch((err: unknown) => {
-        if (err instanceof ApiError && err.status === 401) return null;
+        if (err instanceof ApiError && err.status === 401) {
+          clearUserId();
+          return null;
+        }
         throw err;
       }),
     enabled: typeof window !== 'undefined' && Boolean(getUserId()),

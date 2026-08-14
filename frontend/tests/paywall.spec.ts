@@ -3,6 +3,25 @@ import { test, expect } from '@playwright/test';
 const API = 'http://localhost:5000';
 
 test.describe('paywall', () => {
+  // These tests spend real credits by creating real try-on jobs (see the loop
+  // below). playwright.config.ts's webServer starts the backend with
+  // TRYON_PROVIDER=mock for exactly this reason — under a real provider a
+  // failed generation refunds the credit and the "0 credits" assertion
+  // flakes. But `reuseExistingServer: !CI` means a developer's own
+  // `npm run dev` backend (whatever provider *its* .env picks — `gradio` is
+  // this repo's development default) gets reused silently instead of the
+  // mock-configured one. Fail loudly here rather than flaking downstream.
+  test.beforeAll(async ({ request }) => {
+    const health = await request.get(`${API}/api/v1/health`).then((r) => r.json());
+    const provider = (health as { data: { provider: string } }).data.provider;
+    expect(
+      provider,
+      'the backend on :5000 is not running TRYON_PROVIDER=mock — stop any manually-started ' +
+        'dev backend before running Playwright, or its provider gets reused instead of the ' +
+        "config's mock server, and these credit-spending tests will flake",
+    ).toBe('mock');
+  });
+
   test('an account at zero credits sees the upgrade prompt, not a silent failure', async ({
     page,
     request,

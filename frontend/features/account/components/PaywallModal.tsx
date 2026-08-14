@@ -32,7 +32,7 @@ export function PaywallModal({ open, onClose }: PaywallModalProps) {
         <div className="flex flex-col gap-3">
           <Link
             href="/pricing"
-            className="min-h-[52px] rounded-full bg-brand px-5 py-3 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-foreground transition-opacity hover:opacity-90"
+            className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-brand px-5 py-3 font-mono text-[11px] uppercase tracking-[0.22em] text-brand-foreground transition-opacity hover:opacity-90"
           >
             See plans
           </Link>

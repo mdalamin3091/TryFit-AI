@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useHistory } from '../hooks/useHistory';
-import { getUserId, useUser } from '../hooks/useUser';
+import { useUser } from '../hooks/useUser';
 import { HistoryGrid } from './HistoryGrid';
 
 function capitalize(value: string): string {
@@ -16,9 +16,16 @@ function capitalize(value: string): string {
  *
  * Signed-out visitors never see an empty shell — the redirect fires from an
  * effect (never synchronous state during render, per React 19's
- * set-state-in-effect rule) as soon as we know there is no id, guarded on
+ * set-state-in-effect rule) as soon as we know there is no user, guarded on
  * isLoading so a signed-in user isn't bounced while /users/me is still in
  * flight.
+ *
+ * Keyed on `!user` rather than `getUserId()`: a stored id can be stale (a
+ * reseed mints demo@tryfit.ai a new uuid, and the phone still has the old
+ * one), in which case `/users/me` 401s and useUser resolves `user` to null
+ * while `getUserId()` — read before that 401 clears it — would still be
+ * truthy for a beat. Guarding on the id alone missed that window and left
+ * this page permanently blank instead of redirecting.
  */
 export function AccountSummary() {
   const router = useRouter();
@@ -26,10 +33,10 @@ export function AccountSummary() {
   const { history, isLoading: historyLoading } = useHistory();
 
   useEffect(() => {
-    if (!isLoading && !getUserId()) {
+    if (!isLoading && !user) {
       router.replace('/signin');
     }
-  }, [isLoading, router]);
+  }, [isLoading, user, router]);
 
   if (!user) {
     // Either still loading /users/me, or signed out and about to be
