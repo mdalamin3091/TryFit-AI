@@ -22,7 +22,7 @@ cd backend && docker compose up -d && npm run db:seed && npm run dev
 cd frontend && npm run dev
 ```
 
-Expected seed output: `products: 11 presets: 7 events: 240`.
+Expected seed output: `products: 14 presets: 7 events: 240`.
 
 Confirm the provider before you judge any result quality:
 

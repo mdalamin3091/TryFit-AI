@@ -23,7 +23,7 @@ cd frontend && npm run dev
 Expected seed line:
 
 ```
-products: 11 presets: 7 events: 240 user: demo@tryfit.ai
+products: 14 presets: 7 events: 240 user: demo@tryfit.ai
 ```
 
 **Check which engine you are on before judging any result:**
