@@ -16,4 +16,6 @@ export const queryKeys = {
   merchant: {
     summary: () => ['merchant', 'summary'] as const,
   },
+  user: ['user'] as const,
+  history: ['try-on', 'history'] as const,
 } as const;

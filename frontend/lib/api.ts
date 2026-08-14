@@ -10,10 +10,18 @@ export async function apiFetch<T = unknown>(
 ): Promise<T> {
   // Don't set Content-Type for FormData — the browser sets it with the multipart boundary.
   const isFormData = options?.body instanceof FormData;
+  // Identity is one header, read from localStorage. Server-side there is no
+  // localStorage and no user — SSR renders the signed-out view and the client
+  // refetches, which is correct rather than a limitation.
+  const userId = typeof window === 'undefined' ? null : localStorage.getItem('tryfit.userId');
   const res = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',
-    ...(isFormData ? {} : { headers: { 'Content-Type': 'application/json' } }),
     ...options,
+    headers: {
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(userId ? { 'x-tryfit-user': userId } : {}),
+      ...options?.headers,
+    },
   });
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
