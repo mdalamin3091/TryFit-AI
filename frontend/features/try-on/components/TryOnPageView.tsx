@@ -3,10 +3,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { PaywallModal } from '@/features/account';
 import { useProducts } from '@/features/catalog';
-import { ThemeToggle } from '@/shared/components/ThemeToggle';
 import { cn } from '@/lib/utils';
-import { useObjectUrl } from '../hooks/useObjectUrl';
+import { useObjectUrl } from '@/shared/hooks/useObjectUrl';
 import { usePresetModels } from '../hooks/usePresetModels';
 import { useTryOnJob } from '../hooks/useTryOnJob';
 import type { GarmentCategory } from '../types';
@@ -40,7 +40,7 @@ export function TryOnPageView() {
 
   const { data: products } = useProducts();
   const { data: presets } = usePresetModels();
-  const { start, reset, job, isBusy, error } = useTryOnJob();
+  const { start, reset, job, isBusy, error, isOutOfCredits } = useTryOnJob();
 
   const personFileUrl = useObjectUrl(personFile);
   const personSrc =
@@ -90,12 +90,15 @@ export function TryOnPageView() {
           >
             Back to shop
           </Link>
-          <ThemeToggle />
         </div>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(360px,420px)_1fr]">
-        <aside className="flex flex-col border-border lg:h-[calc(100vh-61px)] lg:border-r">
+        {/* 109px = the global AppNav (61px) + this page's own header (48px).
+            The old 61px only accounted for this page's header, from before
+            AppNav landed above every route — once it did, the rail
+            overhung by another 61px and pushed the CTA below the fold. */}
+        <aside className="flex flex-col border-border lg:h-[calc(100vh-109px)] lg:border-r">
           <div className="flex-1 space-y-10 overflow-y-auto px-6 py-8 md:px-8">
             <section className="space-y-4">
               <SectionHeading step="01" title="You" done={personReady} />
@@ -157,6 +160,7 @@ export function TryOnPageView() {
                     label="Drop a garment photo"
                     file={garmentFile}
                     onChange={setGarmentFile}
+                    crop={false}
                   />
                   {/* Category first: it is required to enable the CTA, and the
                       rail scrolls. Advisory guidance can sit below the fold;
@@ -214,6 +218,8 @@ export function TryOnPageView() {
           />
         </section>
       </div>
+
+      <PaywallModal open={isOutOfCredits} onClose={reset} />
     </div>
   );
 }

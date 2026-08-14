@@ -17,7 +17,9 @@ app.use(
     origin: config.FRONTEND_URL,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    // User identity travels in x-tryfit-user, so a browser calling the API directly
+    // (rather than through the Next proxy) can pass its preflight.
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-tryfit-user'],
   }),
 );
 

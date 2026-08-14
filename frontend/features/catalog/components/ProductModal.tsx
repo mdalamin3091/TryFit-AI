@@ -8,16 +8,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { PaywallModal } from '@/features/account';
 import {
   MirrorPane,
   PresetGallery,
   SectionHeading,
   SourceTabs,
   UploadDropzone,
-  useObjectUrl,
   usePresetModels,
   useTryOnJob,
 } from '@/features/try-on';
+import { useObjectUrl } from '@/shared/hooks/useObjectUrl';
 import { cn } from '@/lib/utils';
 import { useProduct } from '../hooks/useProduct';
 import { useProductModalStore } from '../store';
@@ -37,7 +38,7 @@ export function ProductModal() {
   const [presetId, setPresetId] = useState<string | null>(null);
   const [personFile, setPersonFile] = useState<File | null>(null);
 
-  const { start, reset, job, isBusy, error } = useTryOnJob();
+  const { start, reset, job, isBusy, error, isOutOfCredits } = useTryOnJob();
 
   const personFileUrl = useObjectUrl(personFile);
   const personSrc =
@@ -129,6 +130,8 @@ export function ProductModal() {
             </button>
           </div>
         </div>
+
+        <PaywallModal open={isOutOfCredits} onClose={reset} />
       </DialogContent>
     </Dialog>
   );

@@ -1,7 +1,8 @@
 import { NextFunction, Request, Response, Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { config } from '../../config';
-import { createTryOn, getTryOn } from './try-on.controller';
+import { optionalUser, requireUser } from '../../middlewares/resolveUser';
+import { createTryOn, getHistory, getTryOn } from './try-on.controller';
 import { tryOnService } from './try-on.service';
 import { uploadTryOnImages } from './try-on.upload';
 
@@ -19,7 +20,10 @@ const createLimiter = rateLimit({
   message: { success: false, message: 'Too many try-ons from this address. Try again later.' },
 });
 
-router.post('/', createLimiter, uploadTryOnImages, createTryOn);
+router.post('/', optionalUser, createLimiter, uploadTryOnImages, createTryOn);
+// Declared before '/:id' so the literal path segment is not swallowed by the
+// id parameter — see product.routes.ts for the same precedent.
+router.get('/history', requireUser, getHistory);
 router.get('/:id', getTryOn);
 
 // A file multer already wrote to disk must not survive a rejected request.

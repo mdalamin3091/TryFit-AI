@@ -5,6 +5,7 @@
 export const queryKeys = {
   products: {
     list: () => ['products', 'list'] as const,
+    details: () => ['products', 'detail'] as const,
     detail: (slug: string) => ['products', 'detail', slug] as const,
   },
   presetModels: {
@@ -16,4 +17,6 @@ export const queryKeys = {
   merchant: {
     summary: () => ['merchant', 'summary'] as const,
   },
+  user: ['user'] as const,
+  history: ['try-on', 'history'] as const,
 } as const;

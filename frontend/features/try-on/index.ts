@@ -2,7 +2,6 @@
 // from here only — never reach into ./components or ./hooks directly.
 export { useTryOnJob } from './hooks/useTryOnJob';
 export { usePresetModels } from './hooks/usePresetModels';
-export { useObjectUrl } from './hooks/useObjectUrl';
 export { SourceTabs } from './components/SourceTabs';
 export { SectionHeading } from './components/SectionHeading';
 export { PresetGallery } from './components/PresetGallery';

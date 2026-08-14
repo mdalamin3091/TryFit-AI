@@ -30,6 +30,7 @@ export const createTryOn = catchAsync(async (req: Request, res: Response) => {
     garmentImagePath,
     garmentCategory: body.garmentCategory,
     garmentPhotoType: body.garmentPhotoType,
+    userId: req.userId,
   });
 
   sendResponse(res, {
@@ -49,4 +50,9 @@ export const getTryOn = catchAsync(async (req: Request, res: Response) => {
     message: 'Try-on job retrieved',
     data: job,
   });
+});
+
+export const getHistory = catchAsync(async (req: Request, res: Response) => {
+  const history = await tryOnService.listHistory(req.userId as string);
+  sendResponse(res, { statusCode: 200, success: true, message: 'History', data: history });
 });

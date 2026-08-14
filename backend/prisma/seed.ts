@@ -230,6 +230,15 @@ async function main(): Promise<void> {
     });
   }
 
+  // The demo account starts with the full free allowance and an empty history,
+  // so a judge watches both move: credits count down and history fills up.
+  // Seeding spent history instead would show fixtures where live behaviour is
+  // more convincing and costs nothing extra.
+  await prisma.user.deleteMany({ where: { email: 'demo@tryfit.ai' } });
+  const demoUser = await prisma.user.create({
+    data: { email: 'demo@tryfit.ai', name: 'Ashik', credits: 3 },
+  });
+
   console.log(
     'products:',
     await prisma.product.count(),
@@ -237,6 +246,8 @@ async function main(): Promise<void> {
     await prisma.presetModel.count(),
     'events:',
     await prisma.tryOnEvent.count(),
+    'user:',
+    demoUser.email,
   );
 }
 

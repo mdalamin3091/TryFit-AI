@@ -5,6 +5,7 @@ import { config } from '../../config';
 import { prisma } from '../../lib/prisma';
 import ApiError from '../../utils/ApiError';
 import logger from '../../utils/logger';
+import type { TryOnStatus } from '../../generated/client';
 import { analyticsService } from '../analytics/analytics.service';
 import { getTryOnProvider } from './providers';
 import { engineFor } from './try-on.registry';
@@ -95,19 +96,52 @@ const createJob = async (input: CreateJobInput): Promise<TryOnJobResponse> => {
 
     if (!garmentCategory) throw new ApiError(400, 'garmentCategory could not be determined');
 
-    const job = await prisma.tryOnJob.create({
-      data: {
-        personSource: input.personSource,
-        presetModelId: input.presetModelId ?? null,
-        personImagePath: input.personImagePath ?? null,
-        garmentSource: input.garmentSource,
-        productId: input.productId ?? null,
-        garmentImagePath: input.garmentImagePath ?? null,
-        garmentCategory,
-        garmentPhotoType,
-        provider: config.TRYON_PROVIDER,
-        expiresAt: new Date(Date.now() + config.TRYON_JOB_TTL_HOURS * 3600_000),
-      },
+    // Charged inside the same transaction that creates the job, after every
+    // validation above has already passed — so a rejected upload or a product
+    // routed to another engine never costs a credit. `updateMany` with a
+    // `credits > 0` predicate is the atomic conditional write: a
+    // findUnique-then-update pair is a race no matter how tight the window,
+    // and two concurrent requests at one credit could otherwise both pass a
+    // separate check and drive the balance negative.
+    //
+    // Every request that reaches this endpoint is the diffusion path — eyewear
+    // composites in the browser and never arrives here — so one request is one
+    // credit, with no per-engine branching anywhere.
+    //
+    // Anonymous requests are free: the reference storefront has no account
+    // behind it, and a shop demoing the layer should not need one.
+    const job = await prisma.$transaction(async (tx) => {
+      if (input.userId) {
+        const charged = await tx.user.updateMany({
+          where: { id: input.userId, credits: { gt: 0 } },
+          data: { credits: { decrement: 1 } },
+        });
+
+        if (charged.count === 0) {
+          const exists = await tx.user.findUnique({
+            where: { id: input.userId },
+            select: { id: true },
+          });
+          if (!exists) throw new ApiError(401, 'Not signed in');
+          throw new ApiError(402, 'You have no credits left. Upgrade to continue.');
+        }
+      }
+
+      return tx.tryOnJob.create({
+        data: {
+          personSource: input.personSource,
+          presetModelId: input.presetModelId ?? null,
+          personImagePath: input.personImagePath ?? null,
+          garmentSource: input.garmentSource,
+          productId: input.productId ?? null,
+          garmentImagePath: input.garmentImagePath ?? null,
+          garmentCategory,
+          garmentPhotoType,
+          userId: input.userId ?? null,
+          provider: config.TRYON_PROVIDER,
+          expiresAt: new Date(Date.now() + config.TRYON_JOB_TTL_HOURS * 3600_000),
+        },
+      });
     });
 
     void processJob(job.id);
@@ -199,6 +233,14 @@ async function processJob(jobId: string): Promise<void> {
       })
       .catch(() => undefined);
 
+    // Charging for a generation that never arrived is the kind of thing a user
+    // notices once and never forgets. Refund on the way out.
+    if (job?.userId) {
+      await prisma.user
+        .update({ where: { id: job.userId }, data: { credits: { increment: 1 } } })
+        .catch(() => undefined);
+    }
+
     void analyticsService.recordEvent({
       productId: job?.productId ?? undefined,
       mode: 'photo',
@@ -223,6 +265,31 @@ const getJob = async (id: string): Promise<TryOnJobResponse> => {
   const job = await prisma.tryOnJob.findUnique({ where: { id } });
   if (!job) throw new ApiError(404, 'Try-on job not found');
   return toResponse(job);
+};
+
+export interface HistoryEntry {
+  id: string;
+  status: TryOnStatus;
+  resultUrl: string | null;
+  productName: string | null;
+  createdAt: string;
+}
+
+const listHistory = async (userId: string): Promise<HistoryEntry[]> => {
+  const jobs = await prisma.tryOnJob.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+    take: 24,
+    include: { product: { select: { name: true } } },
+  });
+
+  return jobs.map((job) => ({
+    id: job.id,
+    status: job.status,
+    resultUrl: job.resultPath ? toPublic(job.resultPath) : null,
+    productName: job.product?.name ?? null,
+    createdAt: job.createdAt.toISOString(),
+  }));
 };
 
 /**
@@ -283,6 +350,7 @@ const startSweeper = (): NodeJS.Timeout => {
 export const tryOnService = {
   createJob,
   getJob,
+  listHistory,
   recoverInterruptedJobs,
   startSweeper,
   sweepExpired,
