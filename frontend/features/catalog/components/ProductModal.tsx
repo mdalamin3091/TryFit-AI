@@ -14,10 +14,10 @@ import {
   SectionHeading,
   SourceTabs,
   UploadDropzone,
-  useObjectUrl,
   usePresetModels,
   useTryOnJob,
 } from '@/features/try-on';
+import { useObjectUrl } from '@/shared/hooks/useObjectUrl';
 import { cn } from '@/lib/utils';
 import { useProduct } from '../hooks/useProduct';
 import { useProductModalStore } from '../store';

@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { CropModal } from '@/features/crop';
 import { cn } from '@/lib/utils';
-import { useObjectUrl } from '../hooks/useObjectUrl';
+import { useObjectUrl } from '@/shared/hooks/useObjectUrl';
 
 const MAX_BYTES = 8 * 1024 * 1024;
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp'];

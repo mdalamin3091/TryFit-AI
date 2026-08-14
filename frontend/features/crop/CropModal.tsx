@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Cropper, { type Area, type Point } from 'react-easy-crop';
-import { useObjectUrl } from '@/features/try-on';
+import { useObjectUrl } from '@/shared/hooks/useObjectUrl';
 import { cn } from '@/lib/utils';
 import { cropToFile } from './crop-image';
 

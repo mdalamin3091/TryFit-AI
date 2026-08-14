@@ -8,9 +8,9 @@ import {
   SectionHeading,
   SourceTabs,
   UploadDropzone,
-  useObjectUrl,
   usePresetModels,
 } from '@/features/try-on';
+import { useObjectUrl } from '@/shared/hooks/useObjectUrl';
 import { cn } from '@/lib/utils';
 
 const PERSON_OPTIONS = [

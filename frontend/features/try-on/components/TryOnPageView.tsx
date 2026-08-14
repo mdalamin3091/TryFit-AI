@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useProducts } from '@/features/catalog';
 import { ThemeToggle } from '@/shared/components/ThemeToggle';
 import { cn } from '@/lib/utils';
-import { useObjectUrl } from '../hooks/useObjectUrl';
+import { useObjectUrl } from '@/shared/hooks/useObjectUrl';
 import { usePresetModels } from '../hooks/usePresetModels';
 import { useTryOnJob } from '../hooks/useTryOnJob';
 import type { GarmentCategory } from '../types';
