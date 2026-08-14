@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import {
+  GuidanceList,
+  PERSON_GUIDANCE,
   PresetGallery,
   SectionHeading,
   SourceTabs,
@@ -62,11 +64,15 @@ export function PhotoTryOnPanel({ isBusy, onPersonSrcChange, onGenerate }: Photo
       {personSource === 'preset' ? (
         <PresetGallery selectedId={presetId} onSelect={setPresetId} />
       ) : (
-        <UploadDropzone label="Drop a full-body photo" file={personFile} onChange={setPersonFile} />
+        <>
+          <UploadDropzone
+            label="Drop a full-body photo"
+            file={personFile}
+            onChange={setPersonFile}
+          />
+          <GuidanceList label="For the best fitting" items={PERSON_GUIDANCE} />
+        </>
       )}
-      <p className="text-xs leading-relaxed text-muted">
-        Full body, facing the camera, plain background.
-      </p>
 
       <button
         type="button"

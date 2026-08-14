@@ -8,6 +8,11 @@ export { SectionHeading } from './components/SectionHeading';
 export { PresetGallery } from './components/PresetGallery';
 export { UploadDropzone } from './components/UploadDropzone';
 export { CategorySelect } from './components/CategorySelect';
+export {
+  GuidanceList,
+  PERSON_GUIDANCE,
+  GARMENT_GUIDANCE,
+} from './components/GuidanceList';
 export { MirrorPane } from './components/MirrorPane';
 export { CompareSlider } from './components/CompareSlider';
 export { TryOnPageView } from './components/TryOnPageView';
