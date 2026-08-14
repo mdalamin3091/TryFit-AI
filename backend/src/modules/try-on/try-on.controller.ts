@@ -30,6 +30,7 @@ export const createTryOn = catchAsync(async (req: Request, res: Response) => {
     garmentImagePath,
     garmentCategory: body.garmentCategory,
     garmentPhotoType: body.garmentPhotoType,
+    userId: req.userId,
   });
 
   sendResponse(res, {

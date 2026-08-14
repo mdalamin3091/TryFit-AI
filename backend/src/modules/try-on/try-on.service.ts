@@ -55,6 +55,24 @@ const createJob = async (input: CreateJobInput): Promise<TryOnJobResponse> => {
   const uploaded = [input.personImagePath, input.garmentImagePath].filter(Boolean) as string[];
 
   try {
+    // Every request that reaches this endpoint is the diffusion path — eyewear
+    // composites in the browser and never arrives here — so one request is one
+    // credit, with no per-engine branching anywhere.
+    //
+    // Anonymous requests are free: the reference storefront has no account
+    // behind it, and a shop demoing the layer should not need one.
+    if (input.userId) {
+      const user = await prisma.user.findUnique({ where: { id: input.userId } });
+      if (!user) throw new ApiError(401, 'Not signed in');
+      if (user.credits <= 0) {
+        throw new ApiError(402, 'You have no credits left. Upgrade to continue.');
+      }
+      await prisma.user.update({
+        where: { id: input.userId },
+        data: { credits: { decrement: 1 } },
+      });
+    }
+
     for (const file of uploaded) await assertLargeEnough(file);
 
     let garmentCategory = input.garmentCategory;
@@ -105,6 +123,7 @@ const createJob = async (input: CreateJobInput): Promise<TryOnJobResponse> => {
         garmentImagePath: input.garmentImagePath ?? null,
         garmentCategory,
         garmentPhotoType,
+        userId: input.userId ?? null,
         provider: config.TRYON_PROVIDER,
         expiresAt: new Date(Date.now() + config.TRYON_JOB_TTL_HOURS * 3600_000),
       },
@@ -198,6 +217,14 @@ async function processJob(jobId: string): Promise<void> {
         data: { status: 'failed', errorMessage: message, completedAt: new Date() },
       })
       .catch(() => undefined);
+
+    // Charging for a generation that never arrived is the kind of thing a user
+    // notices once and never forgets. Refund on the way out.
+    if (job?.userId) {
+      await prisma.user
+        .update({ where: { id: job.userId }, data: { credits: { increment: 1 } } })
+        .catch(() => undefined);
+    }
 
     void analyticsService.recordEvent({
       productId: job?.productId ?? undefined,

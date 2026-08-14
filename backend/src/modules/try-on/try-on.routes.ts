@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response, Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { config } from '../../config';
+import { optionalUser } from '../../middlewares/resolveUser';
 import { createTryOn, getTryOn } from './try-on.controller';
 import { tryOnService } from './try-on.service';
 import { uploadTryOnImages } from './try-on.upload';
@@ -19,7 +20,7 @@ const createLimiter = rateLimit({
   message: { success: false, message: 'Too many try-ons from this address. Try again later.' },
 });
 
-router.post('/', createLimiter, uploadTryOnImages, createTryOn);
+router.post('/', optionalUser, createLimiter, uploadTryOnImages, createTryOn);
 router.get('/:id', getTryOn);
 
 // A file multer already wrote to disk must not survive a rejected request.

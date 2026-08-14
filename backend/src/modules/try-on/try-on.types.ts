@@ -15,6 +15,7 @@ export interface CreateJobInput {
   garmentImagePath?: string | undefined;
   garmentCategory?: GarmentCategory | undefined;
   garmentPhotoType: GarmentPhotoType;
+  userId?: string | undefined;
 }
 
 export interface TryOnJobResponse {
