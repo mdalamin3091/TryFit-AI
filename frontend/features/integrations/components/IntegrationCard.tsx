@@ -4,6 +4,7 @@ import { ConnectPanel } from './ConnectPanel';
 import { SnippetBlock } from './SnippetBlock';
 
 const MOCK_NOTICE = 'Configuration preview. The published app is not part of this build.';
+const API_KEY_NOTICE = 'The endpoint is live. API-key verification is not part of this build.';
 
 /**
  * One path (Shopify / WooCommerce / Custom website / REST API). The three
@@ -46,7 +47,9 @@ export function IntegrationCard({ path, user }: { path: IntegrationPath; user: U
 
       {isConnectable ? (
         <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted/70">{MOCK_NOTICE}</p>
-      ) : null}
+      ) : (
+        <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-muted/70">{API_KEY_NOTICE}</p>
+      )}
     </article>
   );
 }

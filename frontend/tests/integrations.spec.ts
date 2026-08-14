@@ -56,4 +56,16 @@ test.describe('integrations', () => {
 
     await expect(page.getByText(/cdn\.tryfit\.ai\/widget\.js/)).toBeVisible();
   });
+
+  test('the API card says what is and is not real', async ({ page, request }) => {
+    await signIn(page, request);
+    await page.goto('/integrations');
+
+    // The other three cards are labelled configuration previews. This one
+    // documents a live endpoint with an auth header nothing verifies yet, so it
+    // needs its own, accurate caveat rather than none.
+    await expect(
+      page.getByText(/API-key verification is not part of this build/i),
+    ).toBeVisible();
+  });
 });
