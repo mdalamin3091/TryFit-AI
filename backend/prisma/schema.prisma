@@ -107,6 +107,26 @@ model Product {
   tryOnEvents TryOnEvent[]
 }
 
+/// One account. A consumer and a merchant are the same person at different
+/// stages — merchant state is fields here, not a second table.
+model User {
+  id    String  @id @default(uuid())
+  email String  @unique
+  name  String?
+
+  credits Int    @default(3)
+  plan    String @default("free")
+
+  /// Set when they connect a store from /integrations. Null for a plain consumer.
+  storePlatform String?
+  storeName     String?
+  apiKey        String? @unique
+
+  createdAt DateTime @default(now())
+
+  tryOnJobs TryOnJob[]
+}
+
 model PresetModel {
   id        String   @id @default(uuid())
   label     String
@@ -134,9 +154,11 @@ model TryOnJob {
   createdAt        DateTime         @default(now())
   completedAt      DateTime?
   expiresAt        DateTime
+  userId           String?
 
   presetModel PresetModel? @relation(fields: [presetModelId], references: [id])
   product     Product?     @relation(fields: [productId], references: [id])
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([expiresAt])
   @@index([status])
