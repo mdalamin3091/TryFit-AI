@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '@/lib/api';
 import { queryKeys } from '@/lib/query-keys';
 import { connectStore, getMe, signIn } from '../api';
 import type { StorePlatform } from '../types';
@@ -16,8 +17,14 @@ export function useUser() {
   const query = useQuery({
     queryKey: queryKeys.user,
     // Returns null rather than throwing when signed out: "no account" is a
-    // normal state on the storefront, not an error.
-    queryFn: () => getMe().catch(() => null),
+    // normal state on the storefront, not an error. But only a 401 means
+    // "signed out" — a 500 or network failure must rethrow so react-query
+    // can retry and the UI can distinguish a real outage from no account.
+    queryFn: () =>
+      getMe().catch((err: unknown) => {
+        if (err instanceof ApiError && err.status === 401) return null;
+        throw err;
+      }),
     enabled: typeof window !== 'undefined' && Boolean(getUserId()),
   });
 

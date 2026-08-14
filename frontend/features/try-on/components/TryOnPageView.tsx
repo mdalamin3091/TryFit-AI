@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { PaywallModal } from '@/features/account';
 import { useProducts } from '@/features/catalog';
 import { ThemeToggle } from '@/shared/components/ThemeToggle';
 import { cn } from '@/lib/utils';
@@ -40,7 +41,7 @@ export function TryOnPageView() {
 
   const { data: products } = useProducts();
   const { data: presets } = usePresetModels();
-  const { start, reset, job, isBusy, error } = useTryOnJob();
+  const { start, reset, job, isBusy, error, isOutOfCredits } = useTryOnJob();
 
   const personFileUrl = useObjectUrl(personFile);
   const personSrc =
@@ -215,6 +216,8 @@ export function TryOnPageView() {
           />
         </section>
       </div>
+
+      <PaywallModal open={isOutOfCredits} onClose={reset} />
     </div>
   );
 }

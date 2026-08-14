@@ -23,7 +23,7 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
   const [capturedSrc, setCapturedSrc] = useState<string | null>(null);
   const [addedToBag, setAddedToBag] = useState(false);
 
-  const { start, reset, job, isBusy, error: jobError } = useTryOnJob();
+  const { start, reset, job, isBusy, error: jobError, isOutOfCredits } = useTryOnJob();
 
   if (error) return <p className="p-10 text-sm text-danger">{(error as Error).message}</p>;
 
@@ -133,6 +133,8 @@ export function ProductDetailView({ slug }: ProductDetailViewProps) {
           {mode === 'photo' && product.capabilities.photo.engine === 'fashn_vton' ? (
             <PhotoTryOnPanel
               isBusy={isBusy}
+              isOutOfCredits={isOutOfCredits}
+              onDismissPaywall={reset}
               onPersonSrcChange={setPersonSrc}
               onGenerate={(args) =>
                 start({

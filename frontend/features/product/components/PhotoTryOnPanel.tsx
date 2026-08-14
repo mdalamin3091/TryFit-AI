@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { PaywallModal } from '@/features/account';
 import {
   GuidanceList,
   PERSON_GUIDANCE,
@@ -26,6 +27,10 @@ export interface PhotoTryOnArgs {
 
 interface PhotoTryOnPanelProps {
   isBusy: boolean;
+  /** True when the last generation failed with 402 — the account has no credits left. */
+  isOutOfCredits: boolean;
+  /** Dismisses the paywall / clears the failed mutation so the panel is usable again. */
+  onDismissPaywall: () => void;
   /** Lets the page show the chosen photo as the "before" half of the compare. */
   onPersonSrcChange: (src: string | null) => void;
   onGenerate: (args: PhotoTryOnArgs) => void;
@@ -35,7 +40,13 @@ interface PhotoTryOnPanelProps {
  * Collects a person photo for the diffusion engine. Mirrors the modal's
  * existing flow so the two surfaces stay recognisably the same product.
  */
-export function PhotoTryOnPanel({ isBusy, onPersonSrcChange, onGenerate }: PhotoTryOnPanelProps) {
+export function PhotoTryOnPanel({
+  isBusy,
+  isOutOfCredits,
+  onDismissPaywall,
+  onPersonSrcChange,
+  onGenerate,
+}: PhotoTryOnPanelProps) {
   const { data: presets } = usePresetModels();
   const [personSource, setPersonSource] = useState<'preset' | 'upload'>('preset');
   const [presetId, setPresetId] = useState<string | null>(null);
@@ -93,6 +104,8 @@ export function PhotoTryOnPanel({ isBusy, onPersonSrcChange, onGenerate }: Photo
       >
         {isBusy ? 'Fitting…' : 'See it on me'}
       </button>
+
+      <PaywallModal open={isOutOfCredits} onClose={onDismissPaywall} />
     </section>
   );
 }

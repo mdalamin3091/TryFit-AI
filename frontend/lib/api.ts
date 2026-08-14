@@ -1,3 +1,14 @@
+/** Carries the HTTP status so callers can tell a 402 paywall from a 500. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 // In the browser, use a relative path so the request goes to the Next.js server
 // and is proxied to the backend via the /api/* rewrite in next.config.ts —
 // same-origin, so cookies are sent automatically.
@@ -25,7 +36,10 @@ export async function apiFetch<T = unknown>(
   });
   if (!res.ok) {
     const json = await res.json().catch(() => ({}));
-    throw new Error((json as { message?: string }).message ?? `Request failed: ${res.status}`);
+    throw new ApiError(
+      (json as { message?: string }).message ?? `Request failed: ${res.status}`,
+      res.status,
+    );
   }
   const json = await res.json();
   return (json.data ?? json) as T;
