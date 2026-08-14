@@ -51,7 +51,7 @@ export function ConnectPanel({ path, user }: { path: IntegrationPath; user: User
         type="button"
         onClick={handleConnect}
         disabled={connectStore.isPending}
-        className="w-full rounded-full bg-brand px-6 py-3 font-mono text-[10px] uppercase tracking-[0.22em] text-brand-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+        className="min-h-[52px] w-full rounded-full bg-brand px-6 py-3 font-mono text-[10px] uppercase tracking-[0.22em] text-brand-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
       >
         {connectStore.isPending ? 'Connecting…' : `Connect ${path.name}`}
       </button>

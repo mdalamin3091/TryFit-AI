@@ -45,7 +45,7 @@ export function SignInForm() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
-              className="rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-brand"
+              className="min-h-[52px] rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground outline-none transition-colors focus:border-brand"
             />
           </div>
 
@@ -58,7 +58,7 @@ export function SignInForm() {
           <button
             type="submit"
             disabled={signIn.isPending}
-            className="rounded-full bg-brand px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.22em] text-brand-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="min-h-[52px] rounded-full bg-brand px-5 py-2.5 font-mono text-[10px] uppercase tracking-[0.22em] text-brand-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {signIn.isPending ? 'Signing in…' : 'Continue'}
           </button>
