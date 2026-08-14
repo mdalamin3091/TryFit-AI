@@ -4,8 +4,17 @@
 # tooling scratch
 .superpowers/
 
+# installed agent skills (npx skills add) — restore with skills-lock.json
+.agents/
+
 # sub-repo git dirs parked during the monorepo merge
 .git.bak/
 
 # nested project ignores (frontend/.gitignore, backend/.gitignore) cover
 # node_modules, .next, dist, .env, src/generated and user uploads
+
+# Playwright output (both projects)
+test-results/
+playwright-report/
+blob-report/
+.playwright/

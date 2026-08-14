@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Tailwind v4 wires `dark:` to prefers-color-scheme by default. next-themes
+   drives a class instead, so the variant has to be redefined or every `dark:`
+   utility would answer to the OS while the tokens answer to the toggle. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * "Fitting room" — the palette is boutique hardware, not developer tooling:
  * a violet-leaning ink instead of neutral zinc, warm bone text instead of
@@ -10,7 +15,48 @@
  *   2. shadcn/ui tokens required by components/ui/dialog.tsx. `accent` is
  *      shadcn's subtle-hover colour, NOT our accent — that is `brand`.
  */
+/*
+ * Light is the fitting room by daylight: warm plaster walls, ink, and brass
+ * taken down to bronze. Not an inversion — pale brass on paper measures 1.9:1
+ * and is unreadable, so the accent is re-picked for the ground it sits on.
+ *
+ * Every pair below is measured, not judged by eye. Lowest is brand-as-text at
+ * 5.17:1; the AA floor is 4.5:1.
+ */
 :root {
+  --background: #f4efe7;
+  --foreground: #1b1820;
+
+  /* Lighter than the page, mirroring how dark's surface lifts off its ink. */
+  --surface: #fbf8f2;
+  --surface-hover: #ece5d9;
+  --border: #ddd4c4;
+  --muted: #5f5868;
+
+  --brand: #7d5f30;
+  --brand-foreground: #fdfbf7;
+  --danger: #a83a26;
+
+  /* Warm light spilling behind the mirror pane. */
+  --glow: #e9d9bd;
+
+  /* The mirror's drop shadow. Near-black is right against ink and reads as a
+     smudge against plaster, so it is a token rather than a literal. */
+  --pane-shadow: rgba(60, 42, 20, 0.28);
+
+  /* shadcn/ui semantics */
+  --ring: #c3b8a4;
+  --accent: #ece5d9;
+  --accent-foreground: #1b1820;
+  --muted-foreground: #5f5868;
+}
+
+/*
+ * Dark stays the product's signature and its default. next-themes puts this
+ * class on <html>; it is not media-gated, so the toggle wins over the OS in
+ * both directions.
+ */
+.dark {
   --background: #0e0d10;
   --foreground: #ede9e3;
 
@@ -23,10 +69,10 @@
   --brand-foreground: #16130e;
   --danger: #e8735c;
 
-  /* Warm light spilling behind the mirror pane. */
   --glow: #3a2e22;
 
-  /* shadcn/ui semantics */
+  --pane-shadow: rgba(0, 0, 0, 0.95);
+
   --ring: #3a3745;
   --accent: #201e26;
   --accent-foreground: #ede9e3;

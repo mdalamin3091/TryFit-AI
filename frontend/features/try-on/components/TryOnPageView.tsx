@@ -4,12 +4,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useProducts } from '@/features/catalog';
+import { ThemeToggle } from '@/shared/components/ThemeToggle';
 import { cn } from '@/lib/utils';
 import { useObjectUrl } from '../hooks/useObjectUrl';
 import { usePresetModels } from '../hooks/usePresetModels';
 import { useTryOnJob } from '../hooks/useTryOnJob';
 import type { GarmentCategory } from '../types';
 import { CategorySelect } from './CategorySelect';
+import { GARMENT_GUIDANCE, GuidanceList, PERSON_GUIDANCE } from './GuidanceList';
 import { MirrorPane } from './MirrorPane';
 import { PresetGallery } from './PresetGallery';
 import { SectionHeading } from './SectionHeading';
@@ -54,6 +56,19 @@ export function TryOnPageView() {
 
   const emptyHint = personReady ? 'Now choose a piece.' : 'Start with a photo of yourself.';
 
+  // The rail scrolls, so whatever is still missing may be off-screen. Naming it
+  // on the button turns a dead disabled control into an instruction — the
+  // garment category in particular sits low and is easy to walk past.
+  const missing = !personReady
+    ? 'Choose your photo'
+    : garmentSource === 'upload' && !garmentFile
+      ? 'Add a garment photo'
+      : garmentSource === 'upload' && !category
+        ? 'Pick a garment type'
+        : !garmentReady
+          ? 'Choose a piece'
+          : null;
+
   // On a phone the mirror sits below a long control rail, so a fitting that
   // starts off-screen would finish off-screen too. Bring it into view.
   const mirrorRef = useRef<HTMLElement>(null);
@@ -68,12 +83,15 @@ export function TryOnPageView() {
         <span className="font-mono text-[10px] uppercase tracking-[0.32em] text-brand">
           Fitting Room
         </span>
-        <Link
-          href="/"
-          className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-foreground"
-        >
-          Back to shop
-        </Link>
+        <div className="flex items-center gap-4">
+          <Link
+            href="/"
+            className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted transition-colors hover:text-foreground"
+          >
+            Back to shop
+          </Link>
+          <ThemeToggle />
+        </div>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(360px,420px)_1fr]">
@@ -85,15 +103,15 @@ export function TryOnPageView() {
               {personSource === 'preset' ? (
                 <PresetGallery selectedId={presetId} onSelect={setPresetId} />
               ) : (
-                <UploadDropzone
-                  label="Drop a full-body photo"
-                  file={personFile}
-                  onChange={setPersonFile}
-                />
+                <>
+                  <UploadDropzone
+                    label="Drop a full-body photo"
+                    file={personFile}
+                    onChange={setPersonFile}
+                  />
+                  <GuidanceList label="For the best fitting" items={PERSON_GUIDANCE} />
+                </>
               )}
-              <p className="text-xs leading-relaxed text-muted">
-                Full body, facing the camera, plain background. A mirror selfie works.
-              </p>
             </section>
 
             <section className="space-y-4">
@@ -140,7 +158,11 @@ export function TryOnPageView() {
                     file={garmentFile}
                     onChange={setGarmentFile}
                   />
+                  {/* Category first: it is required to enable the CTA, and the
+                      rail scrolls. Advisory guidance can sit below the fold;
+                      a required control cannot. */}
                   <CategorySelect value={category} onChange={setCategory} />
+                  <GuidanceList label="For the best fitting" items={GARMENT_GUIDANCE} />
                 </div>
               )}
             </section>
@@ -149,6 +171,10 @@ export function TryOnPageView() {
           <div className="sticky bottom-0 border-t border-border bg-background/95 px-6 py-5 backdrop-blur md:px-8 lg:static lg:bg-background">
             <button
               type="button"
+              // The visible label is deliberately variable — it names whatever
+              // is still missing — so tests address the control by this hook
+              // rather than by a name that moves.
+              data-testid="generate"
               disabled={!canGenerate}
               onClick={() =>
                 start({
@@ -168,7 +194,7 @@ export function TryOnPageView() {
                   : 'cursor-not-allowed border border-border text-muted',
               )}
             >
-              {isBusy ? 'Fitting…' : 'See it on me'}
+              {isBusy ? 'Fitting…' : (missing ?? 'See it on me')}
             </button>
           </div>
         </aside>

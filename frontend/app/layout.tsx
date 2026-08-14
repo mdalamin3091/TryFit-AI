@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -26,12 +26,31 @@ export const metadata: Metadata = {
   description: "See how it looks on you before you buy it.",
 };
 
+// Without this, Android Chrome renders at a 980px virtual width and scales
+// down — every mobile layout would look right in an emulator and wrong on the
+// phone that runs the demo.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // The live stage is a fixed camera view; a double-tap zoom mid-demo is worse
+  // than locking it.
+  maximumScale: 1,
+  // The Android address bar takes its colour from here, so it has to follow
+  // the theme or it sits as a dark band above a light page.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4efe7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e0d10" },
+  ],
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
       suppressHydrationWarning
-      className={`dark ${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
+      // No hardcoded `dark` here: next-themes owns this class now, and a
+      // literal one would pin the page dark and fight the toggle.
+      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
         <Providers>{children}</Providers>

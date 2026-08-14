@@ -61,7 +61,7 @@ export function MirrorPane({
         }}
       />
 
-      <div className="relative aspect-[3/4] w-full max-w-[520px] overflow-hidden rounded-[2rem] border border-border bg-surface shadow-[0_50px_120px_-50px_rgba(0,0,0,0.95)]">
+      <div className="relative aspect-[3/4] w-full max-w-[520px] overflow-hidden rounded-[2rem] border border-border bg-surface shadow-[0_50px_120px_-50px_var(--pane-shadow)]">
         {showCompare ? (
           <CompareSlider
             beforeSrc={personSrc as string}

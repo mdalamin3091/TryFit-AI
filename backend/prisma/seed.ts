@@ -2,7 +2,16 @@
 // else on this path calls dotenv.config() and DATABASE_URL would be undefined.
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient, GarmentCategory, GarmentPhotoType } from '../src/generated/client';
+import {
+  PrismaClient,
+  GarmentCategory,
+  GarmentPhotoType,
+  TryOnCategory,
+  OverlayAnchor,
+  TryOnMode,
+  TryOnEngine,
+  TryOnEventType,
+} from '../src/generated/client';
 
 const connectionString = process.env['DATABASE_URL'];
 if (!connectionString) throw new Error('DATABASE_URL is not set');
@@ -104,12 +113,52 @@ const PRODUCTS = [
   },
 ];
 
+/*
+ * Eyewear. These never reach the diffusion provider — ENGINE_REGISTRY routes
+ * both their modes to face_overlay, which runs in the browser. That is why
+ * garmentCategory and garmentPhotoType are null here: they are FASHN input
+ * parameters, and FASHN is never called for these rows.
+ *
+ * sunglasses0 is real photography processed by scripts/prepare-overlay.ts;
+ * 1 and 2 are vector art from scripts/make-overlay-assets.ts.
+ */
+const EYEWEAR = [
+  {
+    file: 'sunglasses0.png',
+    slug: 'gold-rim-aviator-sunglasses',
+    name: 'Gold-Rim Aviator Sunglasses',
+    description: 'Slim gold metal frame with a smoke-blue lens and tortoise temple tips.',
+    price: 145,
+    category: 'Eyewear',
+  },
+  {
+    file: 'sunglasses1.png',
+    slug: 'square-tortoise-sunglasses',
+    name: 'Square Tortoise Sunglasses',
+    description: 'Wide square acetate frame in tortoise, with a warm amber lens.',
+    price: 165,
+    category: 'Eyewear',
+  },
+  {
+    file: 'sunglasses2.png',
+    slug: 'bone-oval-sunglasses',
+    name: 'Bone Oval Sunglasses',
+    description: 'Oversized oval frame in bone, with a deep navy lens.',
+    price: 190,
+    category: 'Eyewear',
+  },
+];
+
 const PRESET_COUNT = 7; // person0.png … person6.png
+const SEEDED_EVENT_ITERATIONS = 120;
+const SEEDED_DAYS = 7;
 
 async function main(): Promise<void> {
   // Replace rather than upsert: the catalog is a fixed demo set, and leaving
   // rows from a previous seed behind means products pointing at deleted files.
-  // TryOnJob's foreign keys are ON DELETE SET NULL, so past jobs survive.
+  // TryOnJob and TryOnEvent foreign keys are ON DELETE SET NULL, so history
+  // survives a reseed.
+  await prisma.tryOnEvent.deleteMany();
   await prisma.product.deleteMany();
   await prisma.presetModel.deleteMany();
 
@@ -122,8 +171,27 @@ async function main(): Promise<void> {
         price: p.price,
         category: p.category,
         imageUrl: `/uploads/products/${p.file}`,
+        tryOnCategory: TryOnCategory.clothing,
         garmentCategory: p.garmentCategory,
         garmentPhotoType: p.garmentPhotoType,
+      },
+    });
+  }
+
+  for (const e of EYEWEAR) {
+    await prisma.product.create({
+      data: {
+        name: e.name,
+        slug: e.slug,
+        description: e.description,
+        price: e.price,
+        category: e.category,
+        imageUrl: `/uploads/products/${e.file}`,
+        tryOnCategory: TryOnCategory.eyewear,
+        garmentCategory: null,
+        garmentPhotoType: null,
+        overlayAssetUrl: `/uploads/overlays/${e.file}`,
+        overlayAnchor: OverlayAnchor.eyes,
       },
     });
   }
@@ -138,7 +206,38 @@ async function main(): Promise<void> {
     });
   }
 
-  console.log('products:', await prisma.product.count(), 'presets:', await prisma.presetModel.count());
+  // Backdated demo history so the dashboard is populated on first load. Every
+  // row carries seeded: true — the dashboard states the split rather than
+  // passing these off as live traffic.
+  const products = await prisma.product.findMany({ select: { id: true, tryOnCategory: true } });
+  const now = Date.now();
+
+  for (let i = 0; i < SEEDED_EVENT_ITERATIONS; i++) {
+    const product = products[i % products.length]!;
+    const isEyewear = product.tryOnCategory === TryOnCategory.eyewear;
+    // Eyewear alternates between its two modes; clothing is photo-only.
+    const mode = isEyewear && i % 2 === 0 ? TryOnMode.live : TryOnMode.photo;
+    const engine = isEyewear ? TryOnEngine.face_overlay : TryOnEngine.fashn_vton;
+    // 4 in 5 attempts complete — a believable success rate, not a perfect one.
+    const outcome = i % 5 === 4 ? TryOnEventType.failed : TryOnEventType.completed;
+    const createdAt = new Date(now - (i % SEEDED_DAYS) * 86_400_000 - (i % 24) * 3_600_000);
+
+    await prisma.tryOnEvent.createMany({
+      data: [
+        { productId: product.id, mode, engine, type: TryOnEventType.started, seeded: true, createdAt },
+        { productId: product.id, mode, engine, type: outcome, seeded: true, createdAt },
+      ],
+    });
+  }
+
+  console.log(
+    'products:',
+    await prisma.product.count(),
+    'presets:',
+    await prisma.presetModel.count(),
+    'events:',
+    await prisma.tryOnEvent.count(),
+  );
 }
 
 main().finally(() => void prisma.$disconnect());

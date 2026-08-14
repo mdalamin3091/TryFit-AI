@@ -5,7 +5,9 @@ import { config } from '../../config';
 import { prisma } from '../../lib/prisma';
 import ApiError from '../../utils/ApiError';
 import logger from '../../utils/logger';
+import { analyticsService } from '../analytics/analytics.service';
 import { getTryOnProvider } from './providers';
+import { engineFor } from './try-on.registry';
 import type { CreateJobInput, TryOnJobResponse } from './try-on.types';
 
 const MIN_EDGE = 512;
@@ -64,6 +66,24 @@ const createJob = async (input: CreateJobInput): Promise<TryOnJobResponse> => {
     if (input.garmentSource === 'catalog') {
       const product = await prisma.product.findUnique({ where: { id: input.productId } });
       if (!product) throw new ApiError(404, 'Product not found');
+
+      // The diffusion endpoint must never be asked to render something routed
+      // to another engine — eyewear is composited in the browser and never
+      // reaches a provider. FASHN has no category for it, so handing it over
+      // would not error; it would return a plausible, wrong image.
+      if (engineFor('photo', product.tryOnCategory) !== 'fashn_vton') {
+        throw new ApiError(
+          400,
+          `${product.name} is not tried on with the diffusion engine — it renders in the browser`,
+        );
+      }
+
+      // Both are nullable now: they are FASHN input parameters, and a product
+      // routed to another engine has no reason to carry them.
+      if (!product.garmentCategory || !product.garmentPhotoType) {
+        throw new ApiError(400, `${product.name} is missing its garment category or photo type`);
+      }
+
       garmentCategory = product.garmentCategory;
       garmentPhotoType = product.garmentPhotoType;
     }
@@ -91,6 +111,14 @@ const createJob = async (input: CreateJobInput): Promise<TryOnJobResponse> => {
     });
 
     void processJob(job.id);
+
+    void analyticsService.recordEvent({
+      productId: input.productId,
+      mode: 'photo',
+      engine: 'fashn_vton',
+      type: 'started',
+    });
+
     return toResponse(job);
   } catch (err) {
     for (const file of uploaded) await safeUnlink(file);
@@ -147,6 +175,14 @@ async function processJob(jobId: string): Promise<void> {
     // purpose the moment the result exists, so it goes now. The sweeper still
     // covers the result and any garment upload at expiry.
     await safeUnlink(job.personImagePath);
+
+    void analyticsService.recordEvent({
+      productId: job.productId ?? undefined,
+      mode: 'photo',
+      engine: 'fashn_vton',
+      type: 'completed',
+    });
+
     logger.info(`try-on ${jobId} completed via ${provider.name}`);
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Try-on failed';
@@ -162,6 +198,13 @@ async function processJob(jobId: string): Promise<void> {
         data: { status: 'failed', errorMessage: message, completedAt: new Date() },
       })
       .catch(() => undefined);
+
+    void analyticsService.recordEvent({
+      productId: job?.productId ?? undefined,
+      mode: 'photo',
+      engine: 'fashn_vton',
+      type: 'failed',
+    });
   }
 }
 
