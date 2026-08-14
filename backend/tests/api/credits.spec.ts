@@ -102,4 +102,46 @@ test.describe('credits', () => {
     });
     expect(response.status()).toBe(401);
   });
+
+  test('a rejected request does not cost a credit', async ({ request }) => {
+    const user = await newUser(request);
+    const presets = await dataOf<Array<{ id: string }>>(await request.get('/api/v1/preset-models'));
+    const products = await dataOf<Array<{ id: string; tryOnCategory: string }>>(
+      await request.get('/api/v1/products'),
+    );
+    // Eyewear is routed to the browser engine, so the diffusion endpoint refuses it.
+    const eyewear = products.find((p) => p.tryOnCategory === 'eyewear')!;
+
+    const response = await request.post('/api/v1/try-on', {
+      headers: { 'x-tryfit-user': user.id },
+      multipart: {
+        personSource: 'preset',
+        presetModelId: presets[0]!.id,
+        garmentSource: 'catalog',
+        productId: eyewear.id,
+      },
+    });
+    expect(response.status()).toBe(400);
+
+    // Charging for a request that never created a job is the bug this guards.
+    expect(await creditsOf(request, user.id)).toBe(3);
+  });
+
+  test('concurrent requests cannot spend the same last credit twice', async ({ request }) => {
+    const user = await newUser(request);
+    // Spend down to exactly one.
+    await startTryOn(request, user.id);
+    await startTryOn(request, user.id);
+    expect(await creditsOf(request, user.id)).toBe(1);
+
+    const [a, b] = await Promise.all([
+      startTryOn(request, user.id),
+      startTryOn(request, user.id),
+    ]);
+
+    // Exactly one wins; the balance floors at zero rather than going negative.
+    const statuses = [a.status(), b.status()].sort();
+    expect(statuses).toEqual([202, 402]);
+    expect(await creditsOf(request, user.id)).toBe(0);
+  });
 });

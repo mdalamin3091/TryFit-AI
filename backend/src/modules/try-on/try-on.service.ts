@@ -55,24 +55,6 @@ const createJob = async (input: CreateJobInput): Promise<TryOnJobResponse> => {
   const uploaded = [input.personImagePath, input.garmentImagePath].filter(Boolean) as string[];
 
   try {
-    // Every request that reaches this endpoint is the diffusion path — eyewear
-    // composites in the browser and never arrives here — so one request is one
-    // credit, with no per-engine branching anywhere.
-    //
-    // Anonymous requests are free: the reference storefront has no account
-    // behind it, and a shop demoing the layer should not need one.
-    if (input.userId) {
-      const user = await prisma.user.findUnique({ where: { id: input.userId } });
-      if (!user) throw new ApiError(401, 'Not signed in');
-      if (user.credits <= 0) {
-        throw new ApiError(402, 'You have no credits left. Upgrade to continue.');
-      }
-      await prisma.user.update({
-        where: { id: input.userId },
-        data: { credits: { decrement: 1 } },
-      });
-    }
-
     for (const file of uploaded) await assertLargeEnough(file);
 
     let garmentCategory = input.garmentCategory;
@@ -113,20 +95,52 @@ const createJob = async (input: CreateJobInput): Promise<TryOnJobResponse> => {
 
     if (!garmentCategory) throw new ApiError(400, 'garmentCategory could not be determined');
 
-    const job = await prisma.tryOnJob.create({
-      data: {
-        personSource: input.personSource,
-        presetModelId: input.presetModelId ?? null,
-        personImagePath: input.personImagePath ?? null,
-        garmentSource: input.garmentSource,
-        productId: input.productId ?? null,
-        garmentImagePath: input.garmentImagePath ?? null,
-        garmentCategory,
-        garmentPhotoType,
-        userId: input.userId ?? null,
-        provider: config.TRYON_PROVIDER,
-        expiresAt: new Date(Date.now() + config.TRYON_JOB_TTL_HOURS * 3600_000),
-      },
+    // Charged inside the same transaction that creates the job, after every
+    // validation above has already passed — so a rejected upload or a product
+    // routed to another engine never costs a credit. `updateMany` with a
+    // `credits > 0` predicate is the atomic conditional write: a
+    // findUnique-then-update pair is a race no matter how tight the window,
+    // and two concurrent requests at one credit could otherwise both pass a
+    // separate check and drive the balance negative.
+    //
+    // Every request that reaches this endpoint is the diffusion path — eyewear
+    // composites in the browser and never arrives here — so one request is one
+    // credit, with no per-engine branching anywhere.
+    //
+    // Anonymous requests are free: the reference storefront has no account
+    // behind it, and a shop demoing the layer should not need one.
+    const job = await prisma.$transaction(async (tx) => {
+      if (input.userId) {
+        const charged = await tx.user.updateMany({
+          where: { id: input.userId, credits: { gt: 0 } },
+          data: { credits: { decrement: 1 } },
+        });
+
+        if (charged.count === 0) {
+          const exists = await tx.user.findUnique({
+            where: { id: input.userId },
+            select: { id: true },
+          });
+          if (!exists) throw new ApiError(401, 'Not signed in');
+          throw new ApiError(402, 'You have no credits left. Upgrade to continue.');
+        }
+      }
+
+      return tx.tryOnJob.create({
+        data: {
+          personSource: input.personSource,
+          presetModelId: input.presetModelId ?? null,
+          personImagePath: input.personImagePath ?? null,
+          garmentSource: input.garmentSource,
+          productId: input.productId ?? null,
+          garmentImagePath: input.garmentImagePath ?? null,
+          garmentCategory,
+          garmentPhotoType,
+          userId: input.userId ?? null,
+          provider: config.TRYON_PROVIDER,
+          expiresAt: new Date(Date.now() + config.TRYON_JOB_TTL_HOURS * 3600_000),
+        },
+      });
     });
 
     void processJob(job.id);
