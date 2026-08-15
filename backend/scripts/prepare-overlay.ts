@@ -13,11 +13,11 @@
  *
  * Example:
  *   npx tsx scripts/prepare-overlay.ts \
- *     scripts/raw/burberry-front.png uploads/overlays/sunglasses6.png
+ *     scripts/raw/burberry-front.png uploads/overlays/burberry-aviator.png
  *
- * sunglasses0-5 belong to import-overlay-cutouts.ts, which regenerates all
- * six from tracked sources — write past the end of that range rather than
- * over it.
+ * Do not write to an eyewear-NN.png name. Those belong to
+ * import-overlay-cutouts.ts, which deletes and regenerates the whole range
+ * from scripts/raw on every run.
  */
 import fs from 'fs/promises';
 import path from 'path';

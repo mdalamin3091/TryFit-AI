@@ -32,11 +32,18 @@ test.describe('seeded catalog', () => {
 
   test('every eyewear overlay is served and is a transparent PNG', async ({ request }) => {
     // The overlay directory is new; static serving covering uploads/products
-    // does not by itself prove it covers uploads/overlays.
-    const files = Array.from({ length: 6 }, (_, i) => `sunglasses${i}.png`);
+    // does not by itself prove it covers uploads/overlays. Derived from the
+    // catalog rather than a hardcoded list, so renaming the asset set cannot
+    // leave this test passing against files nothing points at.
+    const products = await dataOf<ProductSummary[]>(await request.get('/api/v1/products'));
+    const eyewear = products.filter((p) => p.category === 'Eyewear');
 
-    for (const file of files) {
+    expect(eyewear.length).toBeGreaterThan(0);
+
+    for (const product of eyewear) {
+      const file = path.basename(product.imageUrl);
       const asset = await request.get(`/uploads/overlays/${file}`);
+
       expect(asset.status(), `/uploads/overlays/${file} is not served`).toBe(200);
       expect(asset.headers()['content-type']).toContain('image/png');
     }

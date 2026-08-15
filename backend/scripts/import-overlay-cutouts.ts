@@ -17,11 +17,19 @@
  * Usage:
  *   npx tsx scripts/import-overlay-cutouts.ts
  *
- * Reads scripts/raw/<source>, writes uploads/overlays/<file> and
- * uploads/products/<file>. The raw cutouts are tracked alongside the outputs
- * so the catalog can be regenerated after a geometry change — re-run this
- * rather than hand-editing either image.
+ * Every PNG in scripts/raw becomes one catalog row, numbered by filename
+ * order: the first is eyewear-01, the second eyewear-02, and so on. Adding a
+ * frame means dropping a cutout in that directory, re-running, and adding the
+ * matching row to prisma/seed.ts. Outputs land in uploads/overlays and
+ * uploads/products under the same name; the raws are tracked alongside them so
+ * the whole set can be regenerated after a geometry change.
+ *
+ * Output names are deliberately NOT the input names. An asset that changes
+ * while keeping its URL is served stale by every cache in the path — the
+ * browser, Next's image optimizer, any CDN — and the first version of this
+ * catalog shipped three cards that still rendered their replaced artwork.
  */
+import fs from 'fs';
 import path from 'path';
 import sharp from 'sharp';
 
@@ -49,42 +57,50 @@ const CARD_FRAME_RATIO = 0.78;
 /** Alpha at or below this counts as background when trimming. */
 const ALPHA_THRESHOLD = 8;
 
-interface Cutout {
-  source: string;
-  file: string;
-}
-
-/*
- * Ordered so index 0 is the aviator: it is the slug every test reaches for
- * (`gold-rim-aviator-sunglasses`) and the asset /overlay-check renders.
- */
-const CUTOUTS: Cutout[] = [
-  { source: 'sunglass3.png', file: 'sunglasses0.png' },
-  { source: 'sunglass4.png', file: 'sunglasses1.png' },
-  { source: 'sunglass2.png', file: 'sunglasses2.png' },
-  { source: 'sunglass0.png', file: 'sunglasses3.png' },
-  { source: 'sunglass1.png', file: 'sunglasses4.png' },
-  { source: 'sunglass5.png', file: 'sunglasses5.png' },
-];
-
 const RAW_DIR = path.join(__dirname, 'raw');
 const OVERLAY_DIR = path.join(__dirname, '..', 'uploads', 'overlays');
 const PRODUCT_DIR = path.join(__dirname, '..', 'uploads', 'products');
 
+/** Numbered so the set sorts correctly past nine frames. */
+function outputName(index: number): string {
+  return `eyewear-${String(index + 1).padStart(2, '0')}.png`;
+}
+
 async function main(): Promise<void> {
-  for (const cutout of CUTOUTS) {
-    const input = path.join(RAW_DIR, cutout.source);
+  const sources = fs
+    .readdirSync(RAW_DIR)
+    .filter((file) => file.toLowerCase().endsWith('.png'))
+    .sort();
+
+  if (sources.length === 0) throw new Error(`no PNG cutouts in ${RAW_DIR}`);
+
+  // Clear the previous generation first. Without this, dropping a cutout from
+  // scripts/raw leaves its rendered assets behind, and the next run renumbers
+  // everything after it onto files that already exist — half the catalog
+  // silently keeps the old artwork under a name that now means something else.
+  for (const dir of [OVERLAY_DIR, PRODUCT_DIR]) {
+    // uploads/overlays holds nothing but these assets, so removing the last
+    // one takes the directory with it — git does not track empty directories.
+    fs.mkdirSync(dir, { recursive: true });
+
+    for (const file of fs.readdirSync(dir)) {
+      if (/^eyewear-\d+\.png$/.test(file)) fs.unlinkSync(path.join(dir, file));
+    }
+  }
+
+  for (const [index, source] of sources.entries()) {
+    const file = outputName(index);
 
     // Trim against the alpha channel, then resize by width alone so the
     // height follows the frame's own aspect ratio. Fixing both dimensions
     // would reintroduce the padding this exists to remove.
-    const overlay = await sharp(input)
+    const overlay = await sharp(path.join(RAW_DIR, source))
       .trim({ threshold: ALPHA_THRESHOLD })
       .resize({ width: OVERLAY_WIDTH })
       .png()
       .toBuffer();
 
-    await sharp(overlay).toFile(path.join(OVERLAY_DIR, cutout.file));
+    await sharp(overlay).toFile(path.join(OVERLAY_DIR, file));
 
     const frame = await sharp(overlay)
       .resize({ width: Math.round(CARD_WIDTH * CARD_FRAME_RATIO) })
@@ -100,11 +116,13 @@ async function main(): Promise<void> {
     })
       .composite([{ input: frame, gravity: 'centre' }])
       .png()
-      .toFile(path.join(PRODUCT_DIR, cutout.file));
+      .toFile(path.join(PRODUCT_DIR, file));
 
     const { width, height } = await sharp(overlay).metadata();
-    console.log(`${cutout.source} -> ${cutout.file} (overlay ${width}x${height})`);
+    console.log(`${source} -> ${file} (overlay ${width}x${height})`);
   }
+
+  console.log(`${sources.length} cutouts imported`);
 }
 
 main().catch((error: unknown) => {

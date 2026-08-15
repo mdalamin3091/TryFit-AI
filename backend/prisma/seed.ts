@@ -131,7 +131,7 @@ const PRODUCTS = [
  */
 const EYEWEAR = [
   {
-    file: 'sunglasses0.png',
+    file: 'eyewear-04.png',
     slug: 'gold-rim-aviator-sunglasses',
     name: 'Gold-Rim Aviator Sunglasses',
     description: 'Thin gold wire in the classic teardrop cut, with a deep bottle-green lens.',
@@ -139,7 +139,7 @@ const EYEWEAR = [
     category: 'Eyewear',
   },
   {
-    file: 'sunglasses1.png',
+    file: 'eyewear-05.png',
     slug: 'black-gloss-wayfarer-sunglasses',
     name: 'Black Gloss Wayfarer Sunglasses',
     description: 'High-shine black acetate in the wayfarer cut, with a near-opaque smoke lens.',
@@ -147,7 +147,7 @@ const EYEWEAR = [
     category: 'Eyewear',
   },
   {
-    file: 'sunglasses2.png',
+    file: 'eyewear-03.png',
     slug: 'matte-charcoal-sunglasses',
     name: 'Matte Charcoal Sunglasses',
     description: 'Soft-touch charcoal frame with a light grey lens. The pair you stop noticing.',
@@ -155,7 +155,7 @@ const EYEWEAR = [
     category: 'Eyewear',
   },
   {
-    file: 'sunglasses3.png',
+    file: 'eyewear-01.png',
     slug: 'black-round-eyeglasses',
     name: 'Black Round Eyeglasses',
     description: 'Rounded matte black acetate, keyhole bridge, clear prescription-ready lens.',
@@ -163,7 +163,7 @@ const EYEWEAR = [
     category: 'Eyewear',
   },
   {
-    file: 'sunglasses4.png',
+    file: 'eyewear-02.png',
     slug: 'wire-round-eyeglasses',
     name: 'Wire Round Eyeglasses',
     description: 'Fine black wire circles on a straight bridge, light enough to forget.',
@@ -171,7 +171,7 @@ const EYEWEAR = [
     category: 'Eyewear',
   },
   {
-    file: 'sunglasses5.png',
+    file: 'eyewear-06.png',
     slug: 'pixel-shades',
     name: 'Pixel Shades',
     description: 'Eight-bit black bar shades. Not subtle, and not trying to be.',
