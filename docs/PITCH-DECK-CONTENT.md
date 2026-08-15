@@ -17,6 +17,28 @@ words.
 - **SAY** — speaker notes. These go into the `.pptx` notes pane verbatim.
 - **TIME** — cumulative clock.
 
+## Design
+
+Derived from `docs/ppt-template.pptx` and the infographic references you sent,
+then repointed at TryFit. `docs/build_deck.py` is the source — edit that, not
+the `.pptx`, or the next build discards the change.
+
+| | |
+|---|---|
+| **Kept from your template** | 20×11.25in canvas · Poppins + League Spartan · two-tone headings (light first line, bold coloured second) · full-height side panels · thick rounded image frames · bottom-left accent bar |
+| **Changed** | The template's corporate blue `#004AAD` for **plum `#5B3A72` + brass `#C08A3E`** on warm bone `#F7F3EC`. Blue is every deck; plum and brass are the product's own palette, so the slides and the app read as the same thing |
+| **From the infographics** | Pastel tint cards for the six capabilities and the four limitations · the concept-map hub for revenue · the connected timeline for the roadmap. Four tints, cycled — enough to read as a set, few enough that it does not become a colour chart |
+| **Signature** | Every photograph sits in a **mirror frame** — plum outer edge, brass inner hairline. A fitting-room mirror, and it makes the before/after pair read as one object rather than two loose pictures |
+
+**Fonts:** Poppins and League Spartan both come from your template. Canva has
+both, so the import will be right. If they are not installed locally,
+PowerPoint will substitute and the deck will look wrong on this machine but
+correct in Canva.
+
+**Numbering:** the six capability cards and the four limitation cards carry a
+coloured chip, not `01`–`06`. Those are sets, not sequences. The roadmap keeps
+its numbers, because that one genuinely is an order.
+
 ## Rulings made without you
 
 You said build it, so nothing waited. Each of these is one edit to reverse.
@@ -29,6 +51,17 @@ You said build it, so nothing waited. Each of these is one edit to reverse.
 | 4 | Licensing on the limitations slide | **Stated as an open question, not a finding** — "needs validation before commercial use", which is true and checkable | Sharpen once verified |
 | 5 | Team names | **Placeholders.** Marked `[NAME]` / `[ROLE]` | Send me four names and roles |
 | 6 | Submission format | **Assumed PPTX/Canva.** Notes are written for every slide; the three appendix slides also stand alone in case it goes out as PDF | Tell me if it is PDF and I will thicken the appendix |
+| 7 | Which try-on image | **Male model**, as you asked. Blue graphic tee → black tee, generated for this deck | Send a garment photo and I regenerate in one command |
+
+**One thing to look at on the hero image.** Every male top in the catalogue
+carries FASHN's own logo — they are the try-on model's example garments, and
+there is no plain men's top in the set. So the "after" photo shows a tee with
+`FASHNAI` across the chest. It is legible at full screen. It reads as a random
+brand rather than as ours, which is a small own-goal on the two slides that
+carry it (3 and 14) plus the before/after on slide 4.
+
+Drop any flat-lay garment photo into `backend/uploads/products/` and I will
+regenerate all three in one pass. That is the fix; nothing else changes.
 
 ---
 
