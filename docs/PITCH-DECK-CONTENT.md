@@ -48,10 +48,11 @@ You said build it, so nothing waited. Each of these is one edit to reverse.
 | 1 | Engine-router slide: appendix or presented? | **Presented**, as slide 8. A 10-minute slot affords one real technical slide, and it shows the `$0` eyewear claim instead of asserting it | Delete slide 8, restore as appendix A2 |
 | 2 | Banglish: Bangla script or Latin on screen? | **Latin on the slide.** It renders in any font, in PowerPoint, Canva and PDF alike. Bangla script is in the notes for every line | Swap the three lines in Canva |
 | 3 | Competitor matrix with "limited" in their row | **Reframed.** Rows now describe what *we* built, not what they lack. Competitors are named without a judgement cell | Restore the old matrix once claims are verified |
-| 4 | Licensing on the limitations slide | **Stated as an open question, not a finding** — "needs validation before commercial use", which is true and checkable | Sharpen once verified |
+| 4 | Licensing on the limitations slide | **Stated as an open question, not a finding** — "needs validation before commercial use", which is true and checkable. Slide 12 now pairs it with the next move, and the notes forbid the stronger claim that FASHN cannot be used commercially | Sharpen once verified |
 | 5 | Team names | **Placeholders.** Marked `[NAME]` / `[ROLE]` | Send me four names and roles |
 | 6 | Submission format | **Assumed PPTX/Canva.** Notes are written for every slide; the three appendix slides also stand alone in case it goes out as PDF | Tell me if it is PDF and I will thicken the appendix |
 | 7 | Which try-on image | **Male model**, as you asked. Blue graphic tee → black tee, generated for this deck | Send a garment photo and I regenerate in one command |
+| 8 | Slide 9 repeating slide 7's four segments | **Kept, in a different register.** Slide 7 is how we charge them; slide 9 is who they are and why the category grows. Pricing language is kept off slide 9 on purpose | Merge the two if the pitch runs long — see the cut list |
 
 **One thing to look at on the hero image.** Every male top in the catalogue
 carries FASHN's own logo — they are the try-on model's example garments, and
@@ -260,28 +261,54 @@ argument and a privacy argument in the same design decision."
 
 ---
 
-## 9 · Why now — 4:45
+## 9 · The market this actually sits in — 4:45
 
-**ON SLIDE** Five lines:
+**ON SLIDE** Two columns.
 
-> Ecommerce is a visual medium
-> Fashion, beauty and accessories are bought on appearance
-> Customers want confidence before paying
-> Merchants want higher conversion and fewer returns
-> AI has made try-on cheap enough to put on every product page
+*Left — the category ladder*, three cards each wider than the last:
 
-**VISUAL** Five icons, or one strong photograph with the points beside it.
+> **Virtual try-on** — the feature we ship
+> ↓
+> **Fashion tech** — the industry it belongs to
+> ↓
+> **Ecommerce enablement** — the market it scales into
 
-**SAY** "None of this is new demand. What changed is the cost. Try-on used to
-mean a 3D pipeline and a studio shoot per garment. Now it's a model call — and
-for some categories, as we just showed, not even that."
+*Right — who buys it*:
 
-**TIME** 30 seconds. No market-size numbers unless you have a source you can
-name out loud.
+> **B2C** — consumers who want confidence before paying
+> **B2B SaaS** — merchants who want conversion and fewer returns
+> **Developer / API** — platforms that want try-on without building the AI
+> **Enterprise** — retailers who need it inside their own systems
+
+Full-width plum band across the bottom:
+
+> **We're not building another fashion store. We're building infrastructure for
+> visual commerce.**
+
+**VISUAL** Ladder left, segment list right, band underneath both.
+
+**SAY** "Left to right, this is the category we're actually in. Virtual try-on
+is the feature. Fashion tech is the industry. Ecommerce enablement is the
+market it scales into — and that's the one worth building for, because the same
+engine serves four different buyers. Consumers who want confidence before
+paying. Merchants who want conversion. Platforms that want try-on without
+building the AI. And retailers who need it inside their own systems. We're not
+building another fashion store. We're building infrastructure for visual
+commerce."
+
+**TIME** 40 seconds. **No market-size number** — you have no source you can name
+out loud, and a judge will ask. If pressed: say you deliberately did not quote
+one you could not source, and that the segment structure is the argument.
+
+**Note on the overlap with slide 7.** The same four buyers appear on both
+slides, deliberately, in two different registers: slide 7 is **how we charge
+them**, this slide is **who they are and why the category grows**. Keep the
+wording as written — if this slide drifts back into pricing language it becomes
+a second revenue slide and the judge notices.
 
 ---
 
-## 10 · Who else is doing this — 5:15
+## 10 · Who else is doing this — 5:25
 
 **ON SLIDE**
 
@@ -301,67 +328,100 @@ Zeekit (Walmart)**
 
 **SAY** "We're not claiming an empty market. Perfect Corp, FASHN, Vue.ai,
 Walmart's Zeekit — this space is real, and that's a validation, not a threat.
-Where we're aiming is different: most of these are priced and shaped for large
-retailers. We're building the version a small merchant can switch on."
+Our focus is integration-first: make virtual try-on something a merchant, a
+platform or a developer can switch on without building the AI infrastructure
+themselves."
 
 **TIME** 40 seconds.
 
-**Note:** the original matrix had "limited" in a competitor row. That is a
-claim about someone else's product and it is the row a knowledgeable judge
-would challenge. Reframed to describe our own choices. Restore the matrix only
-once each cell is verified.
+**Note:** say nothing about competitor **pricing** or who their products are
+"shaped for" — neither is verified, and it is exactly the claim a knowledgeable
+judge challenges. The earlier draft said "most of these are priced and shaped
+for large retailers"; that has been cut from both the slide and the script.
+Every sentence here is now about **our** positioning, which a stranger cannot
+falsify. Restore a comparison matrix only once each cell is verified.
 
 ---
 
-## 11 · What's real today — 5:55
+## 11 · Hackathon MVP: what we proved — 6:05
 
-**ON SLIDE** Header: **Hackathon MVP**
+**ON SLIDE** One plum panel, six items, brass marks:
 
-| Running for real | Staged for the demo |
+> AI photo try-on · Multi-engine routing · Merchant controls & analytics
+> Real-time eyewear try-on · Consumer credits & history · Integration concept
+
+Small grey footer under the panel:
+
+> Production hardening comes next: authentication, billing, integrations and
+> scalable inference.
+
+**VISUAL** One panel, three columns × two rows. Deliberately short.
+
+**SAY** "In a hackathon window we proved the whole loop: photo try-on, live
+eyewear try-on, the router that picks between them, consumer credits and
+history, merchant controls and analytics, and the integration concept.
+Production hardening comes next."
+
+**TIME** 25 seconds. Keep it brisk.
+
+**Say out loud only if asked — do not put on the slide.** Payments are not
+wired, the API key is issued but never verified, the Shopify and WooCommerce
+screens are configuration previews rather than a real OAuth app, and sign-in is
+an identity header rather than authentication. Answer plainly if a judge asks;
+do not volunteer it.
+
+**Why this changed.** The earlier version was a two-column *running / staged*
+split. Honesty is right, but a wall of caveats in a hackathon room reads as a
+weaker product, and the caveats are safer as spoken answers than as projected
+text. The footer keeps the honesty without conceding the slide to it.
+
+---
+
+## 12 · From MVP to production — 6:30
+
+**ON SLIDE** A two-column table:
+
+| Today's challenge | Our next move |
 |---|---|
-| Photo try-on — FASHN diffusion | Payments — no billing wired |
-| Live eyewear try-on — in browser | API key is issued, never verified |
-| Engine router | Shopify / WooCommerce screens are config previews |
-| Credits, paywall, history | Sign-in is an identity header, not real auth |
-| Merchant controls + analytics | |
-| Capture & share | |
+| AI quality varies | Better models, engines tuned per category |
+| Generation takes time | Faster inference, queueing, optimised models |
+| Live try-on is eyewear only | More lightweight in-browser vision engines |
+| Hosted model dependency | Dedicated or self-hosted inference |
+| Licensing needs validation | Validate model licence before we ship |
+| Cost scales with usage | Provider routing and optimised infrastructure |
 
-**VISUAL** Two columns, the left one visually heavier.
+Below, in plum:
 
-**SAY** "This is a hackathon MVP, so here's the honest split. Everything on the
-left runs — you saw most of it in the video. Everything on the right is
-staged: payments do nothing, the API key we issue is never checked, and the
-Shopify screens are configuration previews rather than a real OAuth app. We'd
-rather tell you than have you find it."
+> *"Our MVP runs on FASHN VTON. For production we'll validate licensing,
+> inference economics and self-hosted deployment before committing to a final
+> engine."*
 
-**TIME** 40 seconds. This slide buys the left column its credibility.
+**VISUAL** Table, plum header row, footer line underneath.
 
----
+**SAY** "Six things we know are not solved, and what we do about each. Quality
+varies — better models, and engines tuned per category. Generation takes time —
+faster inference and queueing. Live try-on is eyewear only — more lightweight
+vision engines. And our MVP runs on FASHN VTON, hosted. For production we'll
+validate licensing, inference economics and self-hosted deployment before we
+commit to a final engine."
 
-## 12 · What isn't solved — 6:35
+**TIME** 40 seconds.
 
-**ON SLIDE** Four cards:
+**Do not say FASHN cannot be used commercially.** That is not supported. VTON
+1.5 is Apache-2.0 with publicly downloadable weights, so self-hosting is
+technically possible; the open questions are inference economics and the final
+licence terms — which is exactly what the footer claims and nothing more.
 
-> **AI quality** — accuracy varies by garment type and photo quality
-> **Latency** — diffusion generation is not instant
-> **Coverage** — live try-on is eyewear today, not full body
-> **Production** — needs dedicated inference, queues, storage, monitoring
+**If asked for a cost benchmark.** FASHN's hosted API is around **$0.075 per
+output credit** on demand, and their higher-quality Try-On Max costs **4 credits
+an image**. Useful, because it frames the business: their infrastructure cost is
+our optimisation opportunity, and that gap is the SaaS margin. Verify both
+numbers at help.fashn.ai before quoting them on stage — they are the kind of
+figure that moves.
 
-Below:
-
-> *"Today's MVP proves the product experience. Production means replacing the
-> experimental infrastructure underneath it."*
-
-**VISUAL** Four cards, equal weight.
-
-**SAY** "Four things we know aren't solved. Quality depends a lot on the input
-photo. Diffusion isn't instant and won't be. Live try-on is eyewear only,
-because a diffusion model can't run at 30 frames a second. And the
-infrastructure under this is a development setup, not a production one.
-Licensing is the fifth — which model we can use commercially is something we
-need to validate properly before we ship."
-
-**TIME** 35 seconds.
+**Why this changed.** The earlier version was four *limitation* cards with no
+answers. Same facts, but a challenge with no next move beside it reads as a
+dead end rather than a plan.
 
 ---
 
@@ -476,12 +536,17 @@ In order. Each cut is independent.
 
 | Cut | Saves | Lands at |
 |---|---|---|
-| 1. Slide 9 (why now) | 30s | 13 slides |
-| 2. Slide 5 (feature cards — the video showed them) | 15s | 12 slides |
-| 3. Slide 12 merges into slide 11 | 25s | 11 slides |
-| 4. Slide 13 shrinks to two bands | 15s | 11 slides |
+| 1. Slide 5 (feature cards — the video showed them) | 15s | 13 slides |
+| 2. Slide 9 drops its right column, keeping only the category ladder | 20s | 13 slides |
+| 3. Slide 12 keeps three table rows instead of six | 20s | 13 slides |
+| 4. Slide 13 shrinks to two bands | 15s | 13 slides |
+| 5. Slide 9 goes entirely, its closing line moving onto slide 7 | 40s | 12 slides |
 
-At 5 minutes, take all four and cut the video to 60 seconds.
+At 5 minutes, take all five and cut the video to 60 seconds.
 
-**Never cut:** slide 6 (the layer thesis), slide 7 (revenue), slide 11 (what's
-real). Those three carry the whole argument.
+**Never cut:** slide 6 (the layer thesis), slide 7 (revenue), slide 11 (what we
+proved). Those three carry the whole argument.
+
+Slide 9 is now the market slide rather than a "why now" list, so it is no longer
+the first thing to go — but it is still the most compressible, because its
+argument survives as one line on slide 7.

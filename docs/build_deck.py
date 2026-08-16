@@ -211,13 +211,14 @@ def cell_border(cell, color=HAIR, width=Pt(0.75)):
 
 
 def table(s, x, y, w, h, rows, col_w=None, size=17, head_fill=PLUM,
-          body_fill=WHITE, head_color=WHITE, body_color=INK, border=HAIR):
+          body_fill=WHITE, head_color=WHITE, body_color=INK, border=HAIR,
+          row_h=Inches(0.78)):
     g = s.shapes.add_table(len(rows), len(rows[0]), x, y, w, h).table
     if col_w:
         for i, cw in enumerate(col_w):
             g.columns[i].width = cw
     for ri, row in enumerate(rows):
-        g.rows[ri].height = Inches(0.78)
+        g.rows[ri].height = row_h
         for ci, val in enumerate(row):
             c = g.cell(ri, ci)
             c.text = str(val)
@@ -427,37 +428,83 @@ box(s, M, H - Inches(1.45), W - 2 * M, Inches(0.6),
     size=19, color=BRASS, font=DISPLAY, bold=True)
 tag(s, 8)
 
-# ═════════════════════════ 9 · Why now ════════════════════════════════════
-s = slide(notes="30 seconds. NO market-size numbers unless you have a source you "
-                "can name out loud.\n\n\"None of this is new demand. What changed is "
-                "the cost. Try-on used to mean a 3D pipeline and a studio shoot per "
-                "garment. Now it's a model call — and for some categories, as we "
-                "just showed, not even that.\"")
-heading(s, M, Inches(1.15), "The demand is old.", "The cost is what changed.", size=50)
-for i, line in enumerate([
-    "Ecommerce is a visual medium",
-    "Fashion, beauty and accessories are bought on appearance",
-    "Customers want confidence before paying",
-    "Merchants want higher conversion and fewer returns",
-    "AI has made try-on cheap enough to put on every product page",
-]):
-    y = Inches(4.25) + i * Inches(1.05)
-    shape(s, MSO_SHAPE.RECTANGLE, M, y + Inches(0.26), Inches(0.34), Inches(0.06),
+# ══════════════════════ 9 · Market opportunity ════════════════════════════
+# Deliberately framed as DEMAND — who the buyers are and why the category is
+# growing. Slide 7 already covered how we charge them; the four names recur
+# here as market segments, not as a second pricing slide.
+s = slide(notes="40 seconds. NO market-size numbers — you have no source you can "
+                "name out loud, and a judge will ask.\n\n\"Left to right, this is "
+                "the category we're actually in. Virtual try-on is the feature. "
+                "Fashion tech is the industry. Ecommerce enablement is the market "
+                "it scales into — and that's the one worth building for, because "
+                "the same engine serves four different buyers. Consumers who want "
+                "confidence before paying. Merchants who want conversion. Platforms "
+                "that want try-on without building the AI. And retailers who need it "
+                "inside their own systems. We're not building another fashion store. "
+                "We're building infrastructure for visual commerce.\"\n\n"
+                "If asked for a number: say you deliberately did not quote one you "
+                "could not source, and that the segment structure is the argument.")
+heading(s, M, Inches(1.05), "The market this", "actually sits in", size=50)
+
+lx, lw9 = M, Inches(7.4)
+box(s, lx, Inches(3.5), lw9, Inches(0.5), "The category ladder", size=15,
+    color=BRASS, bold=True, caps=True, spc=200)
+ladder = [
+    ("Virtual try-on", "the feature we ship", Inches(4.9)),
+    ("Fashion tech", "the industry it belongs to", Inches(6.3)),
+    ("Ecommerce enablement", "the market it scales into", Inches(8.1)),
+]
+for i, (t, sub, lwid) in enumerate(ladder):
+    y = Inches(4.05) + i * Inches(1.5)
+    shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, lx, y, lwid, Inches(1.25),
+          fill=TINTS[i], radius=0.16)
+    box(s, lx + Inches(0.55), y + Inches(0.22), lwid - Inches(0.8), Inches(0.5), t,
+        size=23, color=INK, font=DISPLAY, bold=True, spacing=1.0)
+    box(s, lx + Inches(0.55), y + Inches(0.75), lwid - Inches(0.8), Inches(0.4), sub,
+        size=15, color=RGBColor(0x4A, 0x42, 0x52))
+    if i < 2:
+        # A dotted riser, matching the connectors on the revenue and roadmap
+        # slides. A "↓" glyph is not an option — Poppins has no down arrow and
+        # the fallback renders as a hairline.
+        dotted(s, lx + Inches(0.85), y + Inches(1.3),
+               lx + Inches(0.85), y + Inches(1.5), color=BRASS)
+
+rx9 = M + Inches(9.0)
+box(s, rx9, Inches(3.5), Inches(9.0), Inches(0.5), "Who buys it", size=15,
+    color=BRASS, bold=True, caps=True, spc=200)
+segs = [
+    ("B2C", "Consumers who want confidence before paying"),
+    ("B2B SaaS", "Merchants who want conversion and fewer returns"),
+    ("Developer / API", "Platforms that want try-on without building the AI"),
+    ("Enterprise", "Retailers who need it inside their own systems"),
+]
+for i, (t, b) in enumerate(segs):
+    y = Inches(3.95) + i * Inches(1.25)
+    shape(s, MSO_SHAPE.RECTANGLE, rx9, y + Inches(0.18), Inches(0.34), Inches(0.06),
           fill=TINT_MARKS[i % 4])
-    box(s, M + Inches(0.85), y, Inches(16), Inches(0.7), line, size=25, color=INK)
-accent_bar(s)
+    box(s, rx9 + Inches(0.8), y, Inches(8.4), Inches(0.5), t, size=22, color=INK,
+        font=DISPLAY, bold=True, spacing=1.0)
+    box(s, rx9 + Inches(0.8), y + Inches(0.55), Inches(8.4), Inches(0.5), b,
+        size=17, color=GREY)
+
+shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, M, H - Inches(2.3), W - 2 * M, Inches(1.05),
+      fill=PLUM, radius=0.2)
+box(s, M, H - Inches(1.98), W - 2 * M, Inches(0.6),
+    "We're not building another fashion store. We're building infrastructure for visual commerce.",
+    size=23, color=WHITE, font=DISPLAY, bold=True, align=PP_ALIGN.CENTER)
 tag(s, 9)
 
 # ═══════════════════════ 10 · Competitive landscape ═══════════════════════
 s = slide(notes="40 seconds.\n\n\"We're not claiming an empty market. Perfect Corp, "
                 "FASHN, Vue.ai, Walmart's Zeekit — this space is real, and that's "
-                "validation, not a threat. Where we're aiming is different: most of "
-                "these are priced and shaped for large retailers. We're building the "
-                "version a small merchant can switch on.\"\n\n"
-                "NOTE: the earlier draft put 'limited' in a competitor's row. That is "
-                "a claim about someone else's product and it is the row a "
-                "knowledgeable judge would challenge. Reframed to describe our own "
-                "choices. Restore a comparison matrix only once each cell is verified.")
+                "validation, not a threat. Our focus is integration-first: make "
+                "virtual try-on something a merchant, a platform or a developer can "
+                "switch on without building the AI infrastructure themselves.\"\n\n"
+                "SAY NOTHING about competitor pricing or who they are 'shaped for' — "
+                "you have not verified either, and it is exactly the claim a "
+                "knowledgeable judge challenges. Every sentence here is about OUR "
+                "positioning, which is unfalsifiable by a stranger. Restore a "
+                "comparison matrix only once each cell is verified.")
 heading(s, M, Inches(1.15), "Virtual try-on exists.", "That is good news.", size=50)
 shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, M, Inches(3.95), W - 2 * M, Inches(1.5),
       fill=WHITE, line=HAIR, radius=0.2)
@@ -478,59 +525,76 @@ for i, line in enumerate([
     box(s, M + Inches(0.75), y, Inches(16), Inches(0.6), line, size=22, color=INK)
 tag(s, 10)
 
-# ═══════════════════════ 11 · What's real today ═══════════════════════════
-s = slide(notes="40 seconds. This slide buys the left column its credibility.\n\n"
-                "\"This is a hackathon MVP, so here's the honest split. Everything on "
-                "the left runs — you saw most of it in the video. Everything on the "
-                "right is staged: payments do nothing, the API key we issue is never "
-                "checked, and the Shopify screens are configuration previews rather "
-                "than a real OAuth app. We'd rather tell you than have you find it.\"")
-heading(s, M, Inches(1.15), "Hackathon MVP:", "what actually runs", size=52)
-lw = Inches(8.6)
-shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, M, Inches(3.9), lw, Inches(5.9),
+# ══════════════════════ 11 · What we proved ═══════════════════════════════
+# Short and affirmative on purpose. The honest what-is-staged split moved into
+# the speaker notes: a hackathon room reads a wall of caveats as a weaker
+# product, and the caveats still get said out loud.
+s = slide(notes="25 seconds. Keep it BRISK — six items, then move on.\n\n"
+                "\"In a hackathon window we proved the whole loop: photo try-on, "
+                "live eyewear try-on, the router that picks between them, consumer "
+                "credits and history, merchant controls and analytics, and the "
+                "integration concept. Production hardening comes next.\"\n\n"
+                "SAY OUT LOUD, do not put on the slide — if a judge asks what is "
+                "staged: payments are not wired, the API key is issued but never "
+                "verified, the Shopify and WooCommerce screens are configuration "
+                "previews rather than a real OAuth app, and sign-in is an identity "
+                "header rather than authentication. Answer it plainly if asked; do "
+                "not volunteer it unprompted.")
+heading(s, M, Inches(1.15), "Hackathon MVP:", "what we proved", size=52)
+shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, M, Inches(3.85), W - 2 * M, Inches(3.9),
       fill=PLUM, radius=0.09)
-box(s, M + Inches(0.7), Inches(4.35), lw - Inches(1.4), Inches(0.5),
-    "Running for real", size=16, color=BRASS, bold=True, caps=True, spc=200)
-for i, t in enumerate(["Photo try-on — FASHN diffusion", "Live eyewear try-on — in browser",
-                       "Engine router", "Credits, paywall, history",
-                       "Merchant controls + analytics", "Capture & share"]):
-    box(s, M + Inches(0.7), Inches(5.05) + i * Inches(0.72), lw - Inches(1.4),
-        Inches(0.55), t, size=20, color=WHITE)
-rx = M + lw + Inches(0.6)
-shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, rx, Inches(3.9), lw, Inches(5.9),
-      fill=WHITE, line=HAIR, radius=0.09)
-box(s, rx + Inches(0.7), Inches(4.35), lw - Inches(1.4), Inches(0.5),
-    "Staged for the demo", size=16, color=GREY, bold=True, caps=True, spc=200)
-for i, t in enumerate(["Payments — no billing wired", "API key is issued, never verified",
-                       "Shopify / Woo screens are config previews",
-                       "Sign-in is an identity header, not real auth"]):
-    box(s, rx + Inches(0.7), Inches(5.05) + i * Inches(0.72), lw - Inches(1.4),
-        Inches(0.55), t, size=20, color=RGBColor(0x5A, 0x52, 0x62))
+proved = [
+    "AI photo try-on", "Multi-engine routing", "Merchant controls & analytics",
+    "Real-time eyewear try-on", "Consumer credits & history", "Integration concept",
+]
+colw11 = (W - 2 * M - Inches(1.4)) / 3
+for i, t in enumerate(proved):
+    x = M + Inches(0.7) + (i % 3) * colw11
+    y = Inches(4.7) + (i // 3) * Inches(1.5)
+    shape(s, MSO_SHAPE.RECTANGLE, x, y + Inches(0.26), Inches(0.34), Inches(0.06),
+          fill=BRASS)
+    box(s, x + Inches(0.75), y, colw11 - Inches(0.75), Inches(1.1), t, size=23,
+        color=WHITE, spacing=1.25)
+box(s, M, Inches(8.75), W - 2 * M, Inches(0.7),
+    "Production hardening comes next: authentication, billing, integrations "
+    "and scalable inference.",
+    size=20, color=GREY, align=PP_ALIGN.CENTER)
 tag(s, 11)
 
-# ═══════════════════════ 12 · What isn't solved ═══════════════════════════
-s = slide(notes="35 seconds.\n\n\"Four things we know aren't solved. Quality depends "
-                "a lot on the input photo. Diffusion isn't instant and won't be. Live "
-                "try-on is eyewear only, because a diffusion model can't run at 30 "
-                "frames a second. And the infrastructure under this is a development "
-                "setup, not a production one. Licensing is the fifth — which model we "
-                "can use commercially is something we need to validate properly "
-                "before we ship.\"")
-heading(s, M, Inches(1.15), "We know", "what isn't solved", size=52)
-lim = [
-    ("AI quality", "Accuracy varies by garment type\nand by photo quality."),
-    ("Latency", "Diffusion generation is not\ninstant, and will not become so."),
-    ("Coverage", "Live try-on is eyewear today,\nnot full body."),
-    ("Production", "Needs dedicated inference,\nqueues, storage, monitoring."),
+# ═════════════════ 12 · MVP → production: challenge, next move ════════════
+s = slide(notes="40 seconds. Read the LEFT column, then the right — the pairing is "
+                "the point.\n\n\"Six things we know are not solved, and what we do "
+                "about each. Quality varies — better models, and engines tuned per "
+                "category. Generation takes time — faster inference and queueing. "
+                "Live try-on is eyewear only — more lightweight vision engines. And "
+                "our MVP runs on FASHN VTON, hosted. For production we'll validate "
+                "licensing, inference economics and self-hosted deployment before we "
+                "commit to a final engine.\"\n\n"
+                "DO NOT say FASHN cannot be used commercially — that is not "
+                "supported. VTON 1.5 is Apache-2.0 with public weights, so "
+                "self-hosting is technically possible; the open question is "
+                "economics and the final licence terms, which is exactly what the "
+                "footer says.\n\n"
+                "If asked for a cost benchmark: FASHN's hosted API is roughly "
+                "$0.075 per output credit on demand, and their higher-quality "
+                "Try-On Max costs 4 credits an image. Their infrastructure cost is "
+                "our optimisation opportunity — that gap is the SaaS margin.")
+heading(s, M, Inches(1.0), "From MVP", "to production", size=52)
+rows12 = [
+    ["Today's challenge", "Our next move"],
+    ["AI quality varies", "Better models, engines tuned per category"],
+    ["Generation takes time", "Faster inference, queueing, optimised models"],
+    ["Live try-on is eyewear only", "More lightweight in-browser vision engines"],
+    ["Hosted model dependency", "Dedicated or self-hosted inference"],
+    ["Licensing needs validation", "Validate model licence before we ship"],
+    ["Cost scales with usage", "Provider routing and optimised infrastructure"],
 ]
-cw2 = Inches(4.05)
-for i, (t, b) in enumerate(lim):
-    tint_card(s, i, M + i * (cw2 + Inches(0.35)), Inches(4.1), cw2, Inches(3.1), t, b,
-              size_t=23, size_b=15)
-box(s, M, Inches(7.85), W - 2 * M, Inches(1.2),
-    "Today's MVP proves the product experience.\n"
-    "Production means replacing the experimental infrastructure underneath it.",
-    size=24, color=PLUM, font=DISPLAY, bold=True, spacing=1.35)
+table(s, M, Inches(3.35), W - 2 * M, Inches(5.0), rows12,
+      col_w=[Inches(7.0), Inches(10.7)], size=19, row_h=Inches(0.72))
+box(s, M, Inches(9.15), W - 2 * M, Inches(1.1),
+    "Our MVP runs on FASHN VTON. For production we'll validate licensing, inference\n"
+    "economics and self-hosted deployment before committing to a final engine.",
+    size=20, color=PLUM, font=DISPLAY, bold=True, spacing=1.35)
 tag(s, 12)
 
 # ═════════════════════════ 13 · Roadmap ═══════════════════════════════════

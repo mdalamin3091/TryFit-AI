@@ -2,6 +2,13 @@
 
 Working document. Read, mark it up, reply with changes.
 
+> **Superseded in three places.** `PITCH-DECK-CONTENT.md` is authoritative and
+> `build_deck.py` is what actually builds. Since this plan was written, slide 9
+> became **the market slide** rather than "why now", slide 11 became **what we
+> proved** rather than a running/staged split, and slide 12 became **challenge →
+> next move** rather than a list of limitations. Numbering here is one off from
+> the final deck.
+
 Rebuilt around your story flow. The goal sentence you gave drives everything:
 
 > **"Ei jinishta ki, keno valuable, kake serve korbe, kivabe business hobe,
