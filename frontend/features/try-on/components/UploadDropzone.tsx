@@ -12,17 +12,29 @@ interface UploadDropzoneProps {
   label: string;
   file: File | null;
   onChange: (file: File | null) => void;
-  /** Cropping a flat-lay garment photo adds a step with no benefit; person photos default to on. */
+  /** Off only where a crop would be meaningless; every real upload path wants one. */
   crop?: boolean;
+  /** Opening ratio for the cropper. Person photos want 3:4, garments square. */
+  aspect?: number;
 }
 
-export function UploadDropzone({ label, file, onChange, crop = true }: UploadDropzoneProps) {
+export function UploadDropzone({
+  label,
+  file,
+  onChange,
+  crop = true,
+  aspect,
+}: UploadDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   // The crop sits between choosing a file and accepting it, so nothing
   // downstream needs to know a crop happened.
   const [pending, setPending] = useState<File | null>(null);
+  // The pre-crop original, kept so Recrop reframes the photo the user actually
+  // picked. Recropping the crop would compound the JPEG re-encode and forbid
+  // ever widening the frame again.
+  const [source, setSource] = useState<File | null>(null);
   const preview = useObjectUrl(file);
 
   // Mirrors the server's own checks so an obviously-bad file never costs a round trip.
@@ -37,6 +49,7 @@ export function UploadDropzone({ label, file, onChange, crop = true }: UploadDro
       return;
     }
     setError(null);
+    setSource(next);
     if (crop) {
       setPending(next);
       return;
@@ -91,19 +104,34 @@ export function UploadDropzone({ label, file, onChange, crop = true }: UploadDro
 
       {error ? <p className="text-xs text-danger">{error}</p> : null}
       {file ? (
-        <button
-          type="button"
-          onClick={() => onChange(null)}
-          className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted underline-offset-4 hover:text-foreground hover:underline"
-        >
-          Remove
-        </button>
+        <div className="flex gap-4">
+          {crop && source ? (
+            <button
+              type="button"
+              onClick={() => setPending(source)}
+              className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Recrop
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => {
+              onChange(null);
+              setSource(null);
+            }}
+            className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Remove
+          </button>
+        </div>
       ) : null}
 
       {pending ? (
         <CropModal
           file={pending}
           open
+          {...(aspect === undefined ? {} : { aspect })}
           onCancel={() => setPending(null)}
           onDone={(cropped) => {
             onChange(cropped);

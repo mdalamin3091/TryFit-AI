@@ -47,7 +47,7 @@ You said build it, so nothing waited. Each of these is one edit to reverse.
 |---|---|---|---|
 | 1 | Engine-router slide: appendix or presented? | **Presented**, as slide 8. A 10-minute slot affords one real technical slide, and it shows the `$0` eyewear claim instead of asserting it | Delete slide 8, restore as appendix A2 |
 | 2 | Banglish: Bangla script or Latin on screen? | **Latin on the slide.** It renders in any font, in PowerPoint, Canva and PDF alike. Bangla script is in the notes for every line | Swap the three lines in Canva |
-| 3 | Competitor matrix with "limited" in their row | **Reframed.** Rows now describe what *we* built, not what they lack. Competitors are named without a judgement cell | Restore the old matrix once claims are verified |
+| 3 | Competitor matrix with "limited" in their row | **Replaced, not softened.** Slide 10 no longer argues "competitors exist" — it argues the market is commercially validated, using four published figures with named sources, then shows where we fit. No judgement cell on anyone | Restore a matrix only when every cell has a source |
 | 4 | Licensing on the limitations slide | **Stated as an open question, not a finding** — "needs validation before commercial use", which is true and checkable. Slide 12 now pairs it with the next move, and the notes forbid the stronger claim that FASHN cannot be used commercially | Sharpen once verified |
 | 5 | Team names | **Placeholders.** Marked `[NAME]` / `[ROLE]` | Send me four names and roles |
 | 6 | Submission format | **Assumed PPTX/Canva.** Notes are written for every slide; the three appendix slides also stand alone in case it goes out as PDF | Tell me if it is PDF and I will thicken the appendix |
@@ -308,42 +308,83 @@ a second revenue slide and the judge notices.
 
 ---
 
-## 10 · Who else is doing this — 5:25
+## 10 · The market is already validated — 5:25
 
 **ON SLIDE**
 
-> **Virtual try-on already exists. That's good news — the market is
-> validated.**
+> **The market is already validated.**
+> *We do not have to create the demand.*
 
-Named, without judgement cells: **Perfect Corp / YouCam · FASHN · Vue.ai ·
-Zeekit (Walmart)**
+**ALREADY BEING PAID FOR, TODAY** — three parts of one ecosystem:
 
-> **What we optimised for**
-> Integration-first — built to sit on someone else's store
-> Two engines, routed per product category
-> Eyewear at zero marginal cost, fully on-device
-> One account serving both the shopper and the merchant
+| Consumer apps | Merchant solutions | AI infrastructure |
+|---|---|---|
+| **Perfect Corp / YouCam** — $69.2M revenue, FY2025 — **company total, not virtual try-on alone**. 859 brands served. | **YouCam Virtual Try-On, Shopify** — $379 / $569 per month · 100 / 300 SKUs<br>**Fittingbox Virtual Try-On, Shopify** — $59 / $99 / $199 per month · 10 / 50 / 200 products | **FASHN API** — $0.075 per credit, on demand<br>Commitment tiers $19 / $249 / $1,249 per month |
 
-**VISUAL** Logo row on top, our four points below.
+> **Every one of them is already charging real customers**
 
-**SAY** "We're not claiming an empty market. Perfect Corp, FASHN, Vue.ai,
-Walmart's Zeekit — this space is real, and that's a validation, not a threat.
-Our focus is integration-first: make virtual try-on something a merchant, a
-platform or a developer can switch on without building the AI infrastructure
-themselves."
+Then, underneath: **Consumer** → try-on workspace and credits · **Merchant** →
+Shopify and WooCommerce integration · **Custom commerce** → SDK and API — all
+three sitting on **one engine layer: photo AI · live tracking · further
+specialised engines**.
 
-**TIME** 40 seconds.
+> We are not trying to replace every engine — we are making several try-on
+> capabilities reachable through one platform and several integration paths.
 
-**Note:** say nothing about competitor **pricing** or who their products are
-"shaped for" — neither is verified, and it is exactly the claim a knowledgeable
-judge challenges. The earlier draft said "most of these are priced and shaped
-for large retailers"; that has been cut from both the slide and the script.
-Every sentence here is now about **our** positioning, which a stranger cannot
-falsify. Restore a comparison matrix only once each cell is verified.
+**VISUAL** Three tinted market cards on top, dotted risers into a plum band, one
+riser down into a **stack**: three access-path cards resting on a brass engine
+bar. Deliberately not slide 7's hub — the stack *is* the orchestration claim,
+and repeating the hub would read as a third pass at the revenue slide.
+
+**SAY** "We are not creating this market — it already exists and it is already
+being paid for. Perfect Corp, whose YouCam apps you may know, filed 69.2 million
+dollars of revenue for 2025. On Shopify, merchants pay 379 to 569 dollars a
+month for YouCam's try-on app, and 59 to 199 for Fittingbox's. And developers
+already buy try-on as infrastructure — FASHN charges seven and a half cents a
+call. So the demand is proven. What we're building is not a competing engine.
+It's the layer that makes several try-on capabilities reachable through one
+platform and several integration paths."
+
+**TIME** 45 seconds.
+
+### Sources — every number on this slide
+
+| Claim | Source |
+|---|---|
+| Perfect Corp $69.2M revenue FY2025, B2C $47.0M, 859 brands | Perfect Corp. Form 20-F, FY2025 (filed 13 Mar 2026) |
+| YouCam Virtual Try-On $379 Essential / $569 Premium, 100 / 300 SKUs | Shopify App Store listing, `apps.shopify.com/youcam-makeup-official` |
+| Fittingbox Virtual Try-On $59 Bronze / $99 Silver / $199 Gold, 10 / 50 / 200 active products | Shopify App Store listing, `apps.shopify.com/glasses-virtual-try-on-by-fittingbox` |
+| FASHN API $0.075/credit on demand; tiers $19 / $249 / $1,249 per month | `help.fashn.ai/plans-and-pricing/api-pricing` |
+
+All checked **August 2026**. Re-check before any later presentation — Shopify
+app pricing changes without notice.
+
+### Guardrails
+
+- The Perfect Corp figure is **company total revenue**, not virtual-try-on
+  revenue. Say it that way every single time. Implying otherwise is the one
+  claim on this slide that would be genuinely dishonest.
+- **Do not say we are cheaper than any of them.** We have no comparable
+  published price of our own.
+- **Do not say we are better than any of them.** We have no evidence, and it
+  invites a question with no good answer.
+- If asked what our advantage actually is, that is slides 5–8 — the router, the
+  two engines, the one account. This slide answers "is the market real", not
+  "why you".
+- The earlier draft's "most of these are priced and shaped for large retailers"
+  stays cut. It was never sourced.
+
+### Useful if asked
+
+FASHN's Try-On Max now covers **shoes, hats, jewellery and bags** alongside
+clothing (`docs.fashn.ai/api-reference/tryon-max`). Present this as evidence the
+market is moving towards *many specialised engines behind one interface* — which
+is the thesis behind our router. Do **not** present it as something we already
+do.
 
 ---
 
-## 11 · Hackathon MVP: what we proved — 6:05
+## 11 · Hackathon MVP: what we proved — 6:10
 
 **ON SLIDE** One plum panel, six items, brass marks:
 
@@ -377,7 +418,7 @@ text. The footer keeps the honesty without conceding the slide to it.
 
 ---
 
-## 12 · From MVP to production — 6:30
+## 12 · From MVP to production — 6:35
 
 **ON SLIDE** A two-column table:
 
@@ -425,7 +466,7 @@ dead end rather than a plan.
 
 ---
 
-## 13 · What's next — 7:10
+## 13 · What's next — 7:15
 
 **ON SLIDE**
 
@@ -444,7 +485,7 @@ engines: 3D garments, full-body live try-on, fit and sizing intelligence."
 
 ---
 
-## 14 · The close — 7:40
+## 14 · The close — 7:45
 
 **ON SLIDE**
 
@@ -461,7 +502,7 @@ engines: 3D garments, full-body live try-on, fit and sizing intelligence."
 **SAY** "Ecommerce shows you the product. TryFit shows you yourself in the
 product. Try it on before you buy it. Thank you — happy to take questions."
 
-**TIME** 25 seconds. Ends around 8:05, leaving ~2 minutes of Q&A inside a
+**TIME** 25 seconds. Ends around 8:10, leaving ~2 minutes of Q&A inside a
 10-minute slot.
 
 ---
@@ -540,12 +581,17 @@ In order. Each cut is independent.
 | 2. Slide 9 drops its right column, keeping only the category ladder | 20s | 13 slides |
 | 3. Slide 12 keeps three table rows instead of six | 20s | 13 slides |
 | 4. Slide 13 shrinks to two bands | 15s | 13 slides |
-| 5. Slide 9 goes entirely, its closing line moving onto slide 7 | 40s | 12 slides |
+| 5. Slide 10 keeps the three market cards and the plum band, dropping the access-path stack | 15s | 13 slides |
+| 6. Slide 9 goes entirely, its closing line moving onto slide 7 | 40s | 12 slides |
 
-At 5 minutes, take all five and cut the video to 60 seconds.
+At 5 minutes, take all six and cut the video to 60 seconds.
 
 **Never cut:** slide 6 (the layer thesis), slide 7 (revenue), slide 11 (what we
 proved). Those three carry the whole argument.
+
+**Never cut from slide 10:** the four sourced figures and the sources line. The
+whole point of that slide is that the numbers are checkable — strip the sources
+and it becomes the kind of slide it was written to replace.
 
 Slide 9 is now the market slide rather than a "why now" list, so it is no longer
 the first thing to go — but it is still the most compressible, because its

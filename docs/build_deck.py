@@ -494,35 +494,111 @@ box(s, M, H - Inches(1.98), W - 2 * M, Inches(0.6),
     size=23, color=WHITE, font=DISPLAY, bold=True, align=PP_ALIGN.CENTER)
 tag(s, 9)
 
-# ═══════════════════════ 10 · Competitive landscape ═══════════════════════
-s = slide(notes="40 seconds.\n\n\"We're not claiming an empty market. Perfect Corp, "
-                "FASHN, Vue.ai, Walmart's Zeekit — this space is real, and that's "
-                "validation, not a threat. Our focus is integration-first: make "
-                "virtual try-on something a merchant, a platform or a developer can "
-                "switch on without building the AI infrastructure themselves.\"\n\n"
-                "SAY NOTHING about competitor pricing or who they are 'shaped for' — "
-                "you have not verified either, and it is exactly the claim a "
-                "knowledgeable judge challenges. Every sentence here is about OUR "
-                "positioning, which is unfalsifiable by a stranger. Restore a "
-                "comparison matrix only once each cell is verified.")
-heading(s, M, Inches(1.15), "Virtual try-on exists.", "That is good news.", size=50)
-shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, M, Inches(3.95), W - 2 * M, Inches(1.5),
-      fill=WHITE, line=HAIR, radius=0.2)
-box(s, M, Inches(4.45), W - 2 * M, Inches(0.6),
-    "Perfect Corp / YouCam        FASHN        Vue.ai        Zeekit (Walmart)",
-    size=22, color=GREY, align=PP_ALIGN.CENTER, spc=60)
-box(s, M, Inches(6.0), Inches(16), Inches(0.5), "What we optimised for", size=15,
-    color=BRASS, bold=True, caps=True, spc=200)
-for i, line in enumerate([
-    "Integration-first — built to sit on someone else's store",
-    "Two engines, routed per product category",
-    "Eyewear at zero marginal cost, entirely on-device",
-    "One account serving both the shopper and the merchant",
+# ═══════════════════════ 10 · The market is validated ═════════════════════
+# The objective of this slide is NOT "competitors exist". It is: this is a
+# commercially validated space, customers are already paying, and there is a
+# place for our positioning that is not "another try-on app".
+#
+# EVERY number here is sourced and was checked in August 2026. Nothing on this
+# slide is estimated, and nothing claims we are cheaper or better than anyone —
+# we have no evidence for either, and both are the first thing a knowledgeable
+# judge attacks. The sources line at the bottom of the slide is part of the
+# argument, not a footnote: it is what separates this from a slide of guesses.
+s = slide(notes="45 seconds.\n\n\"We are not creating this market — it already "
+                "exists and it is already being paid for. Perfect Corp, whose "
+                "YouCam apps you may know, filed 69.2 million dollars of revenue "
+                "for 2025. On Shopify, merchants pay 379 to 569 dollars a month "
+                "for YouCam's try-on app, and 59 to 199 for Fittingbox's. And "
+                "developers already buy try-on as infrastructure — FASHN charges "
+                "seven and a half cents a call. So the demand is proven. What we "
+                "are building is not a competing engine. It is the layer that "
+                "makes several try-on capabilities reachable through one "
+                "platform and several integration paths.\"\n\n"
+                "SOURCES, if challenged — Perfect Corp Form 20-F FY2025 (total "
+                "revenue $69.2M, B2C $47.0M, 859 brands served); Shopify App "
+                "Store listings for YouCam Virtual Try-On ($379 Essential / $569 "
+                "Premium, 100 / 300 SKUs) and Fittingbox Virtual Try-On ($59 "
+                "Bronze / $99 Silver / $199 Gold, 10 / 50 / 200 active "
+                "products); help.fashn.ai API pricing ($0.075 per credit "
+                "on-demand, commitment tiers $19 / $249 / $1,249 per month). All "
+                "checked August 2026.\n\n"
+                "GUARDRAILS — the Perfect Corp figure is COMPANY TOTAL revenue, "
+                "not virtual-try-on revenue; say it that way every time. Do NOT "
+                "say we are cheaper than any of them, and do NOT say we are "
+                "better than any of them — no evidence exists for either and "
+                "both invite a question you cannot answer. If asked what our "
+                "advantage is, that is slides 5 to 8, not this one.\n\n"
+                "USEFUL IF ASKED — FASHN's Try-On Max now covers shoes, hats, "
+                "jewellery and bags alongside clothing (docs.fashn.ai). Present "
+                "that as evidence the market is moving towards MANY specialised "
+                "engines, which is the thesis behind our router — not as a "
+                "claim that we already do it.")
+heading(s, M, Inches(0.8), "The market is", "already validated", size=44)
+box(s, W - M - Inches(6.6), Inches(1.35), Inches(6.6), Inches(1.2),
+    "We do not have to create\nthe demand.", size=25, color=GREY, font=DISPLAY,
+    align=PP_ALIGN.RIGHT, spacing=1.25)
+
+box(s, M, Inches(2.35), Inches(16), Inches(0.4), "Already being paid for, today",
+    size=14, color=BRASS, bold=True, caps=True, spc=200)
+
+# Three parts of one ecosystem, not a competitor table. Each cell carries a
+# published figure or nothing at all.
+GAP = Inches(0.5)
+CW = (W - 2 * M - 2 * GAP) / 3
+market = [
+    ("Consumer apps",
+     "Perfect Corp / YouCam\n$69.2M revenue, FY2025 — company total,\n"
+     "not virtual try-on alone. 859 brands served."),
+    ("Merchant solutions",
+     "YouCam Virtual Try-On, Shopify\n$379 / $569 per month · 100 / 300 SKUs\n"
+     "Fittingbox Virtual Try-On, Shopify\n$59 / $99 / $199 per month · 10 / 50 / 200 products"),
+    ("AI infrastructure",
+     "FASHN API\n$0.075 per credit, on demand\n"
+     "Commitment tiers $19 / $249 / $1,249 per month"),
+]
+for i, (t, b) in enumerate(market):
+    x = M + i * (CW + GAP)
+    tint_card(s, i, x, Inches(2.75), CW, Inches(2.45), t, b, size_t=23, size_b=14)
+    dotted(s, x + CW / 2, Inches(5.2), x + CW / 2, Inches(5.5), color=BRASS)
+
+shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, M, Inches(5.5), W - 2 * M, Inches(0.85),
+      fill=PLUM, radius=0.24)
+box(s, M, Inches(5.75), W - 2 * M, Inches(0.5),
+    "Every one of them is already charging real customers", size=19, color=WHITE,
+    caps=True, align=PP_ALIGN.CENTER, spc=180)
+dotted(s, W / 2, Inches(6.35), W / 2, Inches(6.65), color=BRASS)
+
+# Deliberately a STACK, not slide 7's hub — three ways in, one engine layer
+# underneath. That shape is the orchestration claim; repeating the hub here
+# would read as a third pass at the revenue slide.
+for i, (t, b) in enumerate([
+    ("Consumer", "Try-on workspace and credits"),
+    ("Merchant", "Shopify and WooCommerce integration"),
+    ("Custom commerce", "SDK and API"),
 ]):
-    y = Inches(6.7) + i * Inches(0.85)
-    shape(s, MSO_SHAPE.RECTANGLE, M, y + Inches(0.22), Inches(0.32), Inches(0.06),
-          fill=PLUM)
-    box(s, M + Inches(0.75), y, Inches(16), Inches(0.6), line, size=22, color=INK)
+    x = M + i * (CW + GAP)
+    shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, x, Inches(6.65), CW, Inches(1.4),
+          fill=WHITE, line=HAIR, radius=0.16)
+    box(s, x + Inches(0.5), Inches(6.95), CW - Inches(1.0), Inches(0.45), t,
+        size=21, color=INK, font=DISPLAY, bold=True)
+    box(s, x + Inches(0.5), Inches(7.45), CW - Inches(1.0), Inches(0.4), b,
+        size=15, color=GREY)
+
+shape(s, MSO_SHAPE.ROUNDED_RECTANGLE, M, Inches(8.2), W - 2 * M, Inches(1.05),
+      fill=BRASS, radius=0.2)
+box(s, M, Inches(8.45), W - 2 * M, Inches(0.6),
+    "One engine layer underneath  ·  photo AI  ·  live tracking  ·  further specialised engines",
+    size=19, color=PLUM_DEEP, bold=True, align=PP_ALIGN.CENTER, spc=60)
+
+box(s, M, Inches(9.45), W - 2 * M, Inches(0.8),
+    "We are not trying to replace every engine — we are making several try-on\n"
+    "capabilities reachable through one platform and several integration paths.",
+    size=21, color=PLUM, font=DISPLAY, bold=True, align=PP_ALIGN.CENTER,
+    spacing=1.35)
+box(s, M, Inches(10.5), Inches(15), Inches(0.4),
+    "Sources · Shopify App Store listings (YouCam Virtual Try-On, Fittingbox Virtual Try-On) "
+    "· help.fashn.ai API pricing · Perfect Corp. Form 20-F FY2025 · checked August 2026",
+    size=11, color=GREY)
 tag(s, 10)
 
 # ══════════════════════ 11 · What we proved ═══════════════════════════════
