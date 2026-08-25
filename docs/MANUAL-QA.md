@@ -22,7 +22,7 @@ cd backend && docker compose up -d && npm run db:seed && npm run dev
 cd frontend && npm run dev
 ```
 
-Expected seed output: `products: 11 presets: 7 events: 240`.
+Expected seed output: `products: 14 presets: 7 events: 240`.
 
 Confirm the provider before you judge any result quality:
 
@@ -97,7 +97,7 @@ ngrok http 3000        # port 3000 ONLY — Next proxies /api/* and /uploads/* s
 
 | # | Steps | Pass |
 |---|---|---|
-| 4.1 | `/product/square-tortoise-sunglasses` → **Try on with a photo** → upload a clear front-facing selfie. | Glasses placed on the eyes, correct scale, right way up. Instant — no spinner, no server call. |
+| 4.1 | `/product/black-gloss-wayfarer-sunglasses` → **Try on with a photo** → upload a clear front-facing selfie. | Glasses placed on the eyes, correct scale, right way up. Instant — no spinner, no server call. |
 | 4.2 | Upload a photo with **no face** (a landscape, a garment shot). | *"No face found in that photo. Try one facing the camera."* No crash. |
 | 4.3 | Upload a photo where the face is **small / far away** (full-body shot). | Crop ladder should still find it. Known limit: mirror selfies with a phone covering the face will fail — that is expected, not a regression. |
 | 4.4 | Upload a **rotated / EXIF-sideways** phone photo. | Not automated anywhere. Check the overlay isn't 90° off. |

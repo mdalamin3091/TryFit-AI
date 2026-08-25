@@ -119,32 +119,63 @@ const PRODUCTS = [
  * garmentCategory and garmentPhotoType are null here: they are FASHN input
  * parameters, and FASHN is never called for these rows.
  *
- * sunglasses0 is real photography processed by scripts/prepare-overlay.ts;
- * 1 and 2 are vector art from scripts/make-overlay-assets.ts.
+ * Both the overlay asset and the product card come from one transparent
+ * cutout, via scripts/import-overlay-cutouts.ts — which is why `file` names
+ * an entry in uploads/overlays AND uploads/products. Re-run that script rather
+ * than hand-editing either image; the overlay must stay cropped tight to the
+ * frame or placement scales it wrong against the eyes.
+ *
+ * Half the set is clear-lens eyeglasses rather than sunglasses. The overlay
+ * engine does not care — it anchors to the eyes either way — and it makes the
+ * catalog read as an eyewear range instead of six variations on black.
  */
 const EYEWEAR = [
   {
-    file: 'sunglasses0.png',
+    file: 'eyewear-04.png',
     slug: 'gold-rim-aviator-sunglasses',
     name: 'Gold-Rim Aviator Sunglasses',
-    description: 'Slim gold metal frame with a smoke-blue lens and tortoise temple tips.',
+    description: 'Thin gold wire in the classic teardrop cut, with a deep bottle-green lens.',
     price: 145,
     category: 'Eyewear',
   },
   {
-    file: 'sunglasses1.png',
-    slug: 'square-tortoise-sunglasses',
-    name: 'Square Tortoise Sunglasses',
-    description: 'Wide square acetate frame in tortoise, with a warm amber lens.',
+    file: 'eyewear-05.png',
+    slug: 'black-gloss-wayfarer-sunglasses',
+    name: 'Black Gloss Wayfarer Sunglasses',
+    description: 'High-shine black acetate in the wayfarer cut, with a near-opaque smoke lens.',
     price: 165,
     category: 'Eyewear',
   },
   {
-    file: 'sunglasses2.png',
-    slug: 'bone-oval-sunglasses',
-    name: 'Bone Oval Sunglasses',
-    description: 'Oversized oval frame in bone, with a deep navy lens.',
-    price: 190,
+    file: 'eyewear-03.png',
+    slug: 'matte-charcoal-sunglasses',
+    name: 'Matte Charcoal Sunglasses',
+    description: 'Soft-touch charcoal frame with a light grey lens. The pair you stop noticing.',
+    price: 120,
+    category: 'Eyewear',
+  },
+  {
+    file: 'eyewear-01.png',
+    slug: 'black-round-eyeglasses',
+    name: 'Black Round Eyeglasses',
+    description: 'Rounded matte black acetate, keyhole bridge, clear prescription-ready lens.',
+    price: 95,
+    category: 'Eyewear',
+  },
+  {
+    file: 'eyewear-02.png',
+    slug: 'wire-round-eyeglasses',
+    name: 'Wire Round Eyeglasses',
+    description: 'Fine black wire circles on a straight bridge, light enough to forget.',
+    price: 110,
+    category: 'Eyewear',
+  },
+  {
+    file: 'eyewear-06.png',
+    slug: 'pixel-shades',
+    name: 'Pixel Shades',
+    description: 'Eight-bit black bar shades. Not subtle, and not trying to be.',
+    price: 30,
     category: 'Eyewear',
   },
 ];

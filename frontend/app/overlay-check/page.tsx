@@ -10,7 +10,7 @@ export default function OverlayCheck() {
     <main className="mx-auto max-w-xl p-10">
       <PhotoStage
         photoSrc="/uploads/presets/person0.png"
-        assetUrl="/uploads/overlays/sunglasses0.png"
+        assetUrl="/uploads/overlays/eyewear-04.png"
       />
     </main>
   );

@@ -23,7 +23,7 @@ cd frontend && npm run dev
 Expected seed line:
 
 ```
-products: 11 presets: 7 events: 240 user: demo@tryfit.ai
+products: 14 presets: 7 events: 240 user: demo@tryfit.ai
 ```
 
 **Check which engine you are on before judging any result:**
@@ -160,7 +160,7 @@ The toggle is in the nav. Check each page in **both**.
 
 | # | Page | Watch for |
 |---|---|---|
-| 6.1 | `/` | Cream page, full-bleed cards. The three eyewear photos are shot on black — dark cards are expected, black *frames* are not |
+| 6.1 | `/` | Cream page, full-bleed cards. The six eyewear cards are bone with the frame centred; check they do not vanish into the page in the light theme |
 | 6.2 | `/signin` | Field and button legible; brass button, not grey |
 | 6.3 | `/dashboard` | Tiles readable; history images not washed out |
 | 6.4 | `/integrations` | Code snippets scroll **inside** their box, never widening the page |
@@ -223,4 +223,4 @@ Automated on Pixel 7, but the real device is the one that matters.
 - **The storefront is a reference implementation**, not the product. The product is the engine router beneath it.
 - **Try-on history caps at 24 entries**, and the dashboard "Try-ons" tile counts those, not a lifetime total.
 - **Neither modal traps focus or closes on Escape.** Known, deferred.
-- **Three eyewear cards look dark in the light theme.** The photos are shot on black; full-bleed is deliberate.
+- **Eyewear cards are flat bone, not photography.** The six frames are cutouts composited onto a card by `scripts/import-overlay-cutouts.ts`, so they sit lighter than the garment photography beside them. Deliberate: most of the set is black, and the cards this replaced read as empty rectangles in the light theme.

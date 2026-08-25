@@ -6,9 +6,23 @@ import { useObjectUrl } from '@/shared/hooks/useObjectUrl';
 import { cn } from '@/lib/utils';
 import { cropToFile } from './crop-image';
 
+/**
+ * A garment is not framed like a person. A full-body photo wants 3:4; a
+ * flat-lay tee is square; a jacket shot wide is 4:3. Forcing one ratio on both
+ * meant cutting sleeves off the garment or air onto the person, and the engine
+ * sees exactly what the crop hands it.
+ */
+const RATIOS = [
+  { label: '3:4', value: 3 / 4 },
+  { label: '1:1', value: 1 },
+  { label: '4:3', value: 4 / 3 },
+];
+
 interface CropModalProps {
   file: File;
   open: boolean;
+  /** Starting frame. Person photos default to 3:4; garments open square. */
+  aspect?: number;
   onCancel: () => void;
   onDone: (file: File) => void;
 }
@@ -18,9 +32,10 @@ interface CropModalProps {
  * single largest cause of poor diffusion output, and without this the user
  * only finds out ~25s later, after the job has already run.
  */
-export function CropModal({ file, open, onCancel, onDone }: CropModalProps) {
+export function CropModal({ file, open, aspect = 3 / 4, onCancel, onDone }: CropModalProps) {
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
+  const [ratio, setRatio] = useState(aspect);
   const [areaPixels, setAreaPixels] = useState<Area | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -55,16 +70,35 @@ export function CropModal({ file, open, onCancel, onDone }: CropModalProps) {
           Frame your photo
         </p>
 
-        <div className="relative h-[60vh] w-full overflow-hidden rounded-xl bg-background">
+        <div className="relative h-[52vh] w-full overflow-hidden rounded-xl bg-background">
           <Cropper
             image={src}
             crop={crop}
             zoom={zoom}
-            aspect={3 / 4}
+            aspect={ratio}
             onCropChange={setCrop}
             onZoomChange={setZoom}
             onCropComplete={(_croppedArea, croppedAreaPixels) => setAreaPixels(croppedAreaPixels)}
           />
+        </div>
+
+        <div className="flex gap-2" role="group" aria-label="Crop ratio">
+          {RATIOS.map((r) => (
+            <button
+              key={r.label}
+              type="button"
+              aria-pressed={ratio === r.value}
+              onClick={() => setRatio(r.value)}
+              className={cn(
+                'min-h-[36px] flex-1 rounded-full border font-mono text-[10px] uppercase tracking-[0.22em] transition-colors',
+                ratio === r.value
+                  ? 'border-brand text-brand'
+                  : 'border-border text-muted hover:text-foreground',
+              )}
+            >
+              {r.label}
+            </button>
+          ))}
         </div>
 
         <input

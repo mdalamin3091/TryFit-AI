@@ -38,7 +38,21 @@ export function TryOnPageView() {
   const [garmentFile, setGarmentFile] = useState<File | null>(null);
   const [category, setCategory] = useState<GarmentCategory | null>(null);
 
-  const { data: products } = useProducts();
+  const { data: allProducts } = useProducts();
+  // This page is the diffusion path and nothing else. Eyewear routes to
+  // face_overlay, which renders in the browser and never reaches POST /try-on —
+  // so an eyewear card here could only ever produce "is not tried on with the
+  // diffusion engine" after the user had already picked a photo. Filtering on
+  // the engine rather than on tryOnCategory also drops any garment whose
+  // merchant switched photo try-on off.
+  const products = (allProducts ?? []).filter(
+    (p) => p.capabilities.photo.enabled && p.capabilities.photo.engine === 'fashn_vton',
+  );
+  // The complement of the grid, not "photo disabled": eyewear has a photo
+  // capability, it is just face_overlay rather than diffusion.
+  const liveOnly = (allProducts ?? []).filter(
+    (p) => p.capabilities.photo.engine !== 'fashn_vton' && p.capabilities.live.enabled,
+  );
   const { data: presets } = usePresetModels();
   const { start, reset, job, isBusy, error, isOutOfCredits } = useTryOnJob();
 
@@ -127,7 +141,7 @@ export function TryOnPageView() {
 
               {garmentSource === 'catalog' ? (
                 <div className="grid grid-cols-4 gap-2">
-                  {(products ?? []).map((product) => {
+                  {products.map((product) => {
                     const selected = productId === product.id;
                     return (
                       <button
@@ -153,14 +167,29 @@ export function TryOnPageView() {
                       </button>
                     );
                   })}
+                  {/* The eyewear cards are on the storefront, so their absence
+                      here reads as a missing feature unless it is named. */}
+                  {liveOnly.length > 0 ? (
+                    <p className="col-span-4 pt-1 font-mono text-[10px] uppercase leading-relaxed tracking-[0.18em] text-muted">
+                      Eyewear tries on live —{' '}
+                      <Link href="/" className="text-brand underline-offset-4 hover:underline">
+                        from its product page
+                      </Link>
+                    </p>
+                  ) : null}
                 </div>
               ) : (
                 <div className="space-y-4">
+                  {/* Garments are cropped too. A phone photo of a tee on a
+                      hanger carries half a room with it, and the engine reads
+                      whatever surrounds the garment as part of the garment.
+                      Opens square because flat-lays are, with 3:4 and 4:3 a tap
+                      away for anything shot on a body. */}
                   <UploadDropzone
                     label="Drop a garment photo"
                     file={garmentFile}
                     onChange={setGarmentFile}
-                    crop={false}
+                    aspect={1}
                   />
                   {/* Category first: it is required to enable the CTA, and the
                       rail scrolls. Advisory guidance can sit below the fold;
